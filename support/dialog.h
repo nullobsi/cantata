@@ -76,7 +76,6 @@ class QMenu;
 
 class Dialog : public QDialog {
 	Q_OBJECT
-	Q_ENUMS(ButtonCode)
 
 public:
 #ifdef Q_OS_MAC
@@ -108,6 +107,7 @@ public:
 		User3 = 0x00004000,   ///< Show User defined button 3.
 		NoDefault = 0x00008000///< Used when specifying a default button; indicates that no button should be marked by default.
 	};
+	Q_ENUM(ButtonCode)
 	Q_DECLARE_FLAGS(ButtonCodes, ButtonCode)
 	enum ButtonPopupMode {
 		InstantPopup = 0,

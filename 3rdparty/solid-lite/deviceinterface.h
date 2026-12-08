@@ -42,7 +42,6 @@ class DeviceInterfacePrivate;
      */
 class SOLID_EXPORT DeviceInterface : public QObject {
 	Q_OBJECT
-	Q_ENUMS(Type)
 	Q_DECLARE_PRIVATE(DeviceInterface)
 
 public:
@@ -78,6 +77,7 @@ public:
                     SerialInterface = 18, SmartCardReader = 19, InternetGateway = 20,
                     NetworkShare = 21, */
 		        Last = 0xffff };
+	Q_ENUM(Type)
 
 	/**
          * Destroys a DeviceInterface object.
