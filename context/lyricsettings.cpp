@@ -26,19 +26,72 @@
 #include "gui/settings.h"
 #include "ultimatelyrics.h"
 #include "ultimatelyricsprovider.h"
+#include <QCheckBox>
+#include <QGridLayout>
+#include <QVBoxLayout>
 
 LyricSettings::LyricSettings(QWidget* p)
-	: ToggleList(p), loadedXml(false)
+	: ToggleList(p), loadedXml(false), useProviders(nullptr), useLrclib(nullptr)
 {
 	label->setText(tr("Choose the websites you want to use when searching for lyrics."));
+
+	QWidget* opts = new QWidget(this);
+	QVBoxLayout* optsLayout = new QVBoxLayout(opts);
+	optsLayout->setContentsMargins(0, 0, 0, 0);
+
+	// LRCLIB — первой строкой
+	useLrclib = new QCheckBox(tr("Get song lyrics from the LRCLIB API (lrclib.net)"), opts);
+	useProviders = new QCheckBox(tr("Get song lyrics from websites"), opts);
+
+	optsLayout->addWidget(useLrclib);
+	optsLayout->addWidget(useProviders);
+
+	// Вставляем блок чекбоксов в самое начало layout'а ToggleList.
+	QLayout* lyt = layout();
+	if (QVBoxLayout* box = qobject_cast<QVBoxLayout*>(lyt)) {
+		box->insertWidget(0, opts);
+	}
+	else if (QGridLayout* grid = qobject_cast<QGridLayout*>(lyt)) {
+		struct Pos {
+			QLayoutItem* item;
+			int r;
+			int c;
+			int rs;
+			int cs;
+			Qt::Alignment align;
+		};
+		const int cols = qMax(1, grid->columnCount());
+		QList<Pos> saved;
+		while (grid->count() > 0) {
+			int r = 0, c = 0, rs = 1, cs = 1;
+			grid->getItemPosition(0, &r, &c, &rs, &cs);
+			QLayoutItem* item = grid->takeAt(0);
+			saved.append(Pos{ item, r, c, rs, cs, item ? item->alignment() : Qt::Alignment() });
+		}
+		for (const Pos& pos : saved) {
+			grid->addItem(pos.item, pos.r + 1, pos.c, pos.rs, pos.cs, pos.align);
+		}
+		grid->addWidget(opts, 0, 0, 1, cols);
+	}
+	else {
+		lyt->addWidget(opts);
+	}
+
+	connect(useProviders, SIGNAL(toggled(bool)), SLOT(toggleProviders(bool)));
 }
 
 void LyricSettings::load()
 {
+	useProviders->setChecked(Settings::self()->lyricsProvidersEnabled());
+	useLrclib->setChecked(Settings::self()->lrclibLyricsEnabled());
+	toggleProviders(useProviders->isChecked());
 }
 
 void LyricSettings::save()
 {
+	Settings::self()->saveLyricsProvidersEnabled(useProviders->isChecked());
+	Settings::self()->saveLrclibLyricsEnabled(useLrclib->isChecked());
+
 	if (!loadedXml) {
 		return;
 	}
@@ -65,7 +118,26 @@ void LyricSettings::showEvent(QShowEvent* e)
 		}
 		loadedXml = true;
 	}
+
+	toggleProviders(useProviders->isChecked());
 	QWidget::showEvent(e);
+}
+
+void LyricSettings::toggleProviders(bool enabled)
+{
+	available->setEnabled(enabled);
+	selected->setEnabled(enabled);
+
+	if (!enabled) {
+		addButton->setEnabled(false);
+		removeButton->setEnabled(false);
+		upButton->setEnabled(false);
+		downButton->setEnabled(false);
+	}
+	else {
+		availableChanged(available->currentItem());
+		selectedChanged(selected->currentItem());
+	}
 }
 
 #include "moc_lyricsettings.cpp"

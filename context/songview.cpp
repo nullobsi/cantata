@@ -46,6 +46,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMenu>
 #include <QScrollBar>
 #include <QTextStream>
@@ -774,9 +776,10 @@ void SongView::update(const Song& s, bool force)
 		}
 
 		// Only reset the provider if the refresh was an automatic one or if the song has
-		// changed. Otherwise we'll keep the provider so the user can cycle through the lyrics
-		// offered by the various providers.
-		if (!force || songChanged) {
+		// changed, or if the last provider was LRCLIB (so refresh can retry it). Otherwise
+		// we'll keep the provider so the user can cycle through the lyrics offered by the
+		// various providers.
+		if (!force || songChanged || currentProvider == -2) {
 			currentProvider = -1;
 		}
 	}
@@ -883,11 +886,25 @@ QString SongView::cacheFileName() const
 
 void SongView::getLyrics()
 {
-	currentProv = UltimateLyrics::self()->getNext(currentProvider);
+	const bool useProviders = Settings::self()->lyricsProvidersEnabled();
+	const bool useLrclib = Settings::self()->lrclibLyricsEnabled();
+
+	if (useProviders && currentProvider != -2) {
+		currentProv = UltimateLyrics::self()->getNext(currentProvider);
+	}
+	else {
+		currentProv = nullptr;
+	}
+
 	if (currentProv) {
 		text->setText(tr("Fetching lyrics via %1").arg(currentProv->displayName()));
 		currentProv->fetchInfo(currentRequest, currentSong);
 		showSpinner();
+	}
+	else if (useLrclib && currentProvider != -2 && !currentSong.artist.isEmpty() && !currentSong.title.isEmpty()) {
+		currentProvider = -2;
+		text->setText(tr("Fetching lyrics via %1").arg("LRCLIB"));
+		fetchLrclib(true);
 	}
 	else {
 		text->setText(QString());
@@ -898,6 +915,64 @@ void SongView::getLyrics()
 				: lyricsCacheFileName(currentSong);
 		setMode(Mode_Display);
 	}
+}
+
+void SongView::fetchLrclib(bool exact)
+{
+	QUrl url(QStringLiteral("https://lrclib.net/api/get"));
+	QUrlQuery query;
+	query.addQueryItem(QStringLiteral("artist_name"), currentSong.artist);
+	query.addQueryItem(QStringLiteral("track_name"), currentSong.title);
+	if (exact) {
+		if (!currentSong.album.isEmpty()) {
+			query.addQueryItem(QStringLiteral("album_name"), currentSong.album);
+		}
+		if (currentSong.time > 0) {
+			query.addQueryItem(QStringLiteral("duration"), QString::number(currentSong.time));
+		}
+	}
+	url.setQuery(query);
+	QNetworkRequest req(url);
+	req.setRawHeader("User-Agent", "Cantata-LRCLIB/1.0");
+	job = NetworkAccessManager::self()->get(req, 30000);
+	job->setProperty("reqId", currentRequest);
+	job->setProperty("exact", exact);
+	connect(job, SIGNAL(finished()), this, SLOT(lrclibFinished()));
+	showSpinner();
+}
+
+void SongView::lrclibFinished()
+{
+	NetworkJob* reply = qobject_cast<NetworkJob*>(sender());
+	if (!reply) {
+		return;
+	}
+	reply->deleteLater();
+	if (job != reply) {
+		return;
+	}
+	job = nullptr;
+	int reqId = reply->property("reqId").toInt();
+	bool wasExact = reply->property("exact").toBool();
+	if (reqId != currentRequest) {
+		return;
+	}
+
+	QString lyrics;
+	if (reply->ok()) {
+		QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+		if (doc.isObject()) {
+			QJsonObject obj = doc.object();
+			lyrics = obj.value(QStringLiteral("plainLyrics")).toString();
+		}
+	}
+
+	if (lyrics.isEmpty() && wasExact && (!currentSong.album.isEmpty() || currentSong.time > 0)) {
+		fetchLrclib(false);
+		return;
+	}
+
+	lyricsReady(reqId, lyrics);
 }
 
 void SongView::setMode(Mode m)
