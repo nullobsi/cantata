@@ -65,6 +65,8 @@ public:
 	QSet<QString> composerGenres();
 	QSet<QString> singleTracksFolders();
 	MPDParseUtils::CueSupport cueSupport();
+	bool lyricsProvidersEnabled();
+	bool lrclibLyricsEnabled();
 	QStringList lyricProviders();
 	QStringList wikipediaLangs();
 	bool wikipediaIntroOnly();
@@ -174,6 +176,8 @@ public:
 	void saveComposerGenres(const QSet<QString>& v);
 	void saveSingleTracksFolders(const QSet<QString>& v);
 	void saveCueSupport(MPDParseUtils::CueSupport v);
+	void saveLyricsProvidersEnabled(bool v);
+	void saveLrclibLyricsEnabled(bool v);
 	void saveLyricProviders(const QStringList& v);
 	void saveWikipediaLangs(const QStringList& v);
 	void saveWikipediaIntroOnly(bool v);
