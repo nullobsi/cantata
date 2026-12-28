@@ -48,7 +48,14 @@ public:
 	void setIcon(const QIcon&) {}
 	void setToolTip(const QString&, const QString&, const QString&) {}
 #else
-	bool isActive() const { return nullptr != trayItem; }
+	bool isActive() const
+	{
+#ifdef Q_OS_WIN
+		return trayItem && trayItem->isVisible() && !trayItem->icon().isNull() && QSystemTrayIcon::isSystemTrayAvailable();
+#else
+		return nullptr != trayItem;
+#endif
+	}
 	void setIcon(const QIcon& icon)
 	{
 		if (trayItem) {
