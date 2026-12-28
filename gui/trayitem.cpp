@@ -141,7 +141,9 @@ void TrayItem::setup()
 	trayItemMenu->addSeparator();
 	trayItemMenu->addAction(copyAction(mw->quitAction));
 	trayItem->setContextMenu(trayItemMenu);
-#if defined Q_OS_MAC || defined Q_OS_WIN
+#if defined Q_OS_WIN
+	const QIcon icon = Icons::self()->appIcon;
+#elif defined Q_OS_MAC
 	QIcon icon;
 	icon.addFile(CANTATA_SYS_ICONS_DIR + PROJECT_REV_ID ".png");
 #else
