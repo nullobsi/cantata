@@ -59,6 +59,20 @@ QStringList BrowseModel::FolderItem::allEntries(bool allowPlaylists) const
 BrowseModel::BrowseModel(QObject* p)
 	: ActionModel(p), root(new FolderItem("/", nullptr)), enabled(false), dbVersion(0)
 {
+	auto* mpd = MPDConnection::self();
+	connect(this, &BrowseModel::requestThumbnail, mpd, &MPDConnection::getFolderThumbnail, Qt::QueuedConnection);
+	connect(mpd, &MPDConnection::folderThumbnail, this, [this](const QString& path, quint64 token, const QImage& image) {
+		if (token != generation || active != path) {
+			return;
+		}
+		active.clear();
+		images.insert(path, image.isNull() ? new QIcon : new QIcon(QPixmap::fromImage(image)));
+		if (auto* folder = folderIndex.value(path)) {
+			const auto idx = createIndex(folder->getRow(), 0, folder);
+			emit dataChanged(idx, idx, {Cantata::Role_FolderCover});
+		}
+		nextThumbnail();
+	});
 	icn = Icon::fa(fa::fa_solid, fa::fa_server);
 	connect(this, SIGNAL(listFolder(QString)), MPDConnection::self(), SLOT(listFolder(QString)));
 	folderIndex.insert(root->getPath(), root);
@@ -79,9 +93,40 @@ QString BrowseModel::descr() const
 	return tr("MPD virtual file-system");
 }
 
+void BrowseModel::nextThumbnail() const
+{
+	if (active.isEmpty() && !pending.isEmpty()) {
+		active = pending.takeLast();
+		emit requestThumbnail(active, generation);
+	}
+}
+
+void BrowseModel::setThumbnailSize(int size)
+{
+	if (coverSize != size) {
+		emit layoutAboutToBeChanged();
+		coverSize = size;
+		emit layoutChanged();
+	}
+}
+
+void BrowseModel::setThumbnails(bool show)
+{
+	if (show != thumbnails) {
+		emit layoutAboutToBeChanged();
+		thumbnails = show;
+		pending.clear();
+		emit layoutChanged();
+	}
+}
+
 void BrowseModel::clear()
 {
 	beginResetModel();
+	++generation;
+	active.clear();
+	pending.clear();
+	images.clear();
 	root->clear();
 	folderIndex.clear();
 	folderIndex.insert(root->getPath(), root);
@@ -213,6 +258,23 @@ QVariant BrowseModel::data(const QModelIndex& index, int role) const
 	Item* item = static_cast<Item*>(index.internalPointer());
 
 	switch (role) {
+	case Cantata::Role_FolderCoverSize:
+		return thumbnails && item->isFolder() ? coverSize : 0;
+	case Cantata::Role_FolderCover: {
+		if (!item->isFolder() || !thumbnails || !enabled) {
+			return {};
+		}
+		const auto& path = static_cast<FolderItem*>(item)->getPath();
+		// A null icon caches a miss so repainting does not retry the same folder.
+		if (auto* icon = images.object(path)) {
+			return *icon;
+		}
+		if (path != active && !pending.contains(path)) {
+			pending.append(path);
+			nextThumbnail();
+		}
+		return {};
+	}
 	case Qt::DecorationRole:
 		if (item->isFolder()) {
 			return Icons::self()->folderListIcon;
@@ -222,6 +284,8 @@ QVariant BrowseModel::data(const QModelIndex& index, int role) const
 			return Song::Playlist == track->getSong().type ? Icons::self()->playlistListIcon : Icons::self()->audioListIcon;
 		}
 		break;
+	case Cantata::Role_ListImage:
+		return thumbnails && item->isFolder();
 	case Cantata::Role_BriefMainText:
 	case Cantata::Role_MainText:
 	case Qt::DisplayRole:

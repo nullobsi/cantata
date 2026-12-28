@@ -9378,6 +9378,18 @@ Add to that playlist?</source>
 <context>
     <name>MpdBrowsePage</name>
     <message>
+        <source>Cover Size</source>
+        <translation>Размер обложек</translation>
+    </message>
+    <message>
+        <source>%1 px</source>
+        <translation>%1 пикс.</translation>
+    </message>
+    <message>
+        <source>Show Folder Covers</source>
+        <translation>Показывать обложки папок</translation>
+    </message>
+    <message>
         <location filename="../gui/mpdbrowsepage.cpp" line="44"/>
         <source>Open In File Manager</source>
         <translation>Открыть в файловом менеджере</translation>

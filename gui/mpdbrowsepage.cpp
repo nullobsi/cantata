@@ -32,7 +32,9 @@
 #include "support/utils.h"
 #include "widgets/icons.h"
 #include "widgets/menubutton.h"
+#include <QActionGroup>
 #include <QDesktopServices>
+#include <QMenu>
 #include <QUrl>
 
 MpdBrowsePage::MpdBrowsePage(QWidget* p)
@@ -53,6 +55,31 @@ MpdBrowsePage::MpdBrowsePage(QWidget* p)
 	MenuButton* menu = new MenuButton(this);
 	menu->addActions(createViewActions(QList<ItemView::Mode>() << ItemView::Mode_BasicTree << ItemView::Mode_SimpleTree
 	                                                           << ItemView::Mode_DetailedTree));
+	menu->addSeparator();
+	auto* covers = new QAction(tr("Show Folder Covers"), menu);
+	covers->setCheckable(true);
+	covers->setChecked(config.get("FolderCovers", model.thumbnailsEnabled()));
+	model.setThumbnails(covers->isChecked());
+	connect(covers, &QAction::toggled, &model, &BrowseModel::setThumbnails);
+	menu->addAction(covers);
+	auto* sizes = new QMenu(tr("Cover Size"), menu);
+	auto* group = new QActionGroup(sizes);
+	const QList<int> options{24, 32, 48, 64, 96, 128};
+	const int saved = config.get("FolderCoverSize", model.thumbnailSize());
+	if (options.contains(saved)) {
+		model.setThumbnailSize(saved);
+	}
+	for (int size : options) {
+		auto* action = sizes->addAction(tr("%1 px").arg(size));
+		group->addAction(action);
+		action->setCheckable(true);
+		action->setChecked(size == model.thumbnailSize());
+		connect(action, &QAction::triggered, this, [this, size]() { model.setThumbnailSize(size); });
+	}
+	sizes->menuAction()->setEnabled(covers->isChecked());
+	connect(covers, &QAction::toggled, sizes->menuAction(), &QAction::setEnabled);
+	menu->addAction(sizes->menuAction());
+	view->setUniformRowHeights(false);
 	init(ReplacePlayQueue | AppendToPlayQueue, QList<QWidget*>() << menu);
 
 	view->addAction(StdActions::self()->addToStoredPlaylistAction);
@@ -82,6 +109,8 @@ MpdBrowsePage::MpdBrowsePage(QWidget* p)
 MpdBrowsePage::~MpdBrowsePage()
 {
 	Configuration config(metaObject()->className());
+	config.set("FolderCoverSize", model.thumbnailSize());
+	config.set("FolderCovers", model.thumbnailsEnabled());
 	view->save(config);
 }
 

@@ -74,7 +74,9 @@ enum Roles {
 	Role_CatergizedHasSubText,
 
 	// PlayQueueModel...
-	Role_Time
+	Role_Time,
+	Role_FolderCover,
+	Role_FolderCoverSize
 };
 }
 

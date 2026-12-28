@@ -37,6 +37,7 @@
 #include "stream.h"
 #include "support/utils.h"
 #include <QHostAddress>
+#include <QImage>
 #include <QLocalSocket>
 #include <QNetworkProxy>
 #include <QQueue>
@@ -368,6 +369,7 @@ public Q_SLOTS:
 	void getUrlHandlers();
 	void getTagTypes();
 	void getCover(const Song& song);
+	void getFolderThumbnail(const QString& path, quint64 generation);
 
 	// Database
 	void loadLibrary();
@@ -467,6 +469,7 @@ Q_SIGNALS:
 
 	void ifaceIp(const QString& addr);
 
+	void folderThumbnail(const QString& path, quint64 generation, const QImage& image);
 	void albumArt(const Song& song, const QByteArray& data);
 
 private Q_SLOTS:
@@ -474,6 +477,9 @@ private Q_SLOTS:
 	void onSocketStateChanged(QAbstractSocket::SocketState socketState);
 
 private:
+	struct ThumbnailJob;
+	void advanceThumbnail(ThumbnailJob job);
+	QByteArray coverBytes(const Song& song, const QString& path, bool emitErrors, bool* fromTags = nullptr);
 	enum ConnectionReturn {
 		Success,
 		Failed,

@@ -59,6 +59,32 @@
 static int detailedViewDecorationSize = 22;
 static int simpleViewDecorationSize = 16;
 static int listCoverSize = 22;
+
+static int listImageSize(const QModelIndex& index)
+{
+	const int size = index.data(Cantata::Role_FolderCoverSize).toInt();
+	return size > 0 ? size : listCoverSize;
+}
+
+static int listImageHeight(const QModelIndex& index)
+{
+	const int size = index.data(Cantata::Role_FolderCoverSize).toInt();
+	// Reserve extra space above and below folder artwork without shrinking it.
+	return size > 0 ? size + 2 * qBound(2, size / 20, 6) : listCoverSize;
+}
+
+static QPixmap folderPixmap(const QModelIndex& index, int size)
+{
+	if (index.data(Cantata::Role_FolderCoverSize).toInt() <= 0) {
+		return {};
+	}
+	QIcon icon = index.data(Cantata::Role_FolderCover).value<QIcon>();
+	if (icon.isNull()) {
+		icon = index.data(Qt::DecorationRole).value<QIcon>();
+	}
+	return icon.pixmap(size, size);
+}
+
 static int gridCoverSize = 22;
 
 static inline int adjust(int v)
@@ -228,7 +254,7 @@ public:
 			return QSize(zoomedSize(view, gridCoverSize) + 8, zoomedSize(view, gridCoverSize) + (QFontMetricsF(QApplication::font()).height() * textSpace));
 		}
 		else {
-			int imageSize = index.data(Cantata::Role_ListImage).toBool() ? listCoverSize : 0;
+			int imageSize = index.data(Cantata::Role_ListImage).toBool() ? listImageHeight(index) : 0;
 			// TODO: Any point to checking one-line here? All models return sub-text...
 			//       Things will be quicker if we dont call SubText here...
 			bool oneLine = false;// index.data(Cantata::Role_SubText).toString().isEmpty();
@@ -307,6 +333,10 @@ public:
 					pix = *cp;
 				}
 			}
+		}
+		if (pix.isNull() && !iconMode && index.data(Cantata::Role_ListImage).toBool()) {
+			const int size = listImageSize(index);
+			pix = folderPixmap(index, size);
 		}
 		if (pix.isNull()) {
 			COVERS_DBUG << "No cover image, use decoration";
@@ -510,8 +540,8 @@ public:
 
 		QSize sz(QStyledItemDelegate::sizeHint(option, index));
 
-		if (index.data(Cantata::Role_ListImage).toBool()) {
-			sz.setHeight(qMax(sz.height(), listCoverSize));
+		if (index.data(Cantata::Role_ListImage).toBool() && !(noIcons && index.data(Cantata::Role_FolderCoverSize).toInt() > 0)) {
+			sz.setHeight(qMax(sz.height(), listImageHeight(index)));
 		}
 		int textHeight = QFontMetricsF(QApplication::font()).height() * 1.25;
 		sz.setHeight(qMax(sz.height(), textHeight) + (constBorder * 2));
@@ -561,6 +591,10 @@ public:
 				}
 			}
 
+			if (pix.isNull() && index.data(Cantata::Role_ListImage).toBool()) {
+				const int size = listImageSize(index);
+				pix = folderPixmap(index, size);
+			}
 			if (pix.isNull()) {
 				pix = index.data(Qt::DecorationRole).value<QIcon>().pixmap(simpleViewDecorationSize, simpleViewDecorationSize, selected && textColor == qApp->palette().color(QPalette::HighlightedText) ? QIcon::Selected : QIcon::Normal);
 			}

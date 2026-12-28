@@ -31,6 +31,7 @@
 #include "mpduser.h"
 #endif
 #include "cuefile.h"
+#include "folderartwork.h"
 #include "gui/settings.h"
 #include "support/configuration.h"
 #include "support/globalstatic.h"
@@ -1562,21 +1563,99 @@ void MPDConnection::getTagTypes()
 	}
 }
 
+struct MPDConnection::ThumbnailJob {
+	QString path;
+	quint64 generation;
+	QStringList folders;
+	QStringList files;
+	FolderArtwork artwork;
+	bool child = false;
+
+	// Sample only one level of children, even for a large server library.
+	void readListing(const QByteArray& data)
+	{
+		const int trackLimit = child ? 2 : 16;
+		constexpr int folderLimit = 12;
+		for (const auto& line : data.split('\n')) {
+			if (line.startsWith("file: ") && files.size() < trackLimit) {
+				files.append(QString::fromUtf8(line.mid(6)));
+			}
+			else if (!child && line.startsWith("directory: ") && folders.size() < folderLimit) {
+				folders.append(QString::fromUtf8(line.mid(11)));
+			}
+		}
+	}
+};
+
+void MPDConnection::getFolderThumbnail(const QString& path, quint64 generation)
+{
+	ThumbnailJob job;
+	job.path = path;
+	job.generation = generation;
+	job.folders.append(path);
+	advanceThumbnail(std::move(job));
+}
+
+void MPDConnection::advanceThumbnail(ThumbnailJob job)
+{
+	if (!isConnected() || !supportsCoverDownload()) {
+		emit folderThumbnail(job.path, job.generation, QImage());
+		return;
+	}
+
+	if (job.files.isEmpty()) {
+		const QString dir = job.folders.takeFirst();
+		job.child = dir != job.path;
+		const Response response = sendCommand("lsinfo " + encodeName(dir), false);
+		if (response.ok) {
+			job.readListing(response.data);
+		}
+	}
+	else {
+		Song song;
+		song.file = job.files.takeFirst();
+		bool fromTags = false;
+		const QImage image = QImage::fromData(coverBytes(song, song.file, false, &fromTags));
+		if (!image.isNull()) {
+			// A dedicated cover for the current folder takes precedence over a collage.
+			if (!job.child && !fromTags) {
+				emit folderThumbnail(job.path, job.generation, FolderArtwork::square(image));
+				return;
+			}
+			job.artwork.add(image);
+			if (job.child) {
+				job.files.clear();
+			}
+		}
+	}
+
+	if (job.artwork.full() || (job.files.isEmpty() && job.folders.isEmpty())) {
+		emit folderThumbnail(job.path, job.generation, job.artwork.render());
+		return;
+	}
+	// Let playback commands run between requests on the MPD thread.
+	QTimer::singleShot(0, this, [this, job = std::move(job)]() mutable { advanceThumbnail(std::move(job)); });
+}
+
 void MPDConnection::getCover(const Song& song)
+{
+	emit albumArt(song, coverBytes(song, Utils::getDir(song.file), true));
+}
+
+QByteArray MPDConnection::coverBytes(const Song& song, const QString& path, bool emitErrors, bool* fromTags)
 {
 	int dataToRead = -1;
 	int imageSize = 0;
 	QByteArray imageData;
 	bool firstRun = true;
-	QString path = Utils::getDir(song.file);
 	bool embedded = false;
 	while (dataToRead != 0) {
 		Response response;
 		if (embedded) {
-			response = sendCommand("readpicture " + encodeName(song.file) + " " + QByteArray::number(firstRun ? 0 : (imageSize - dataToRead)));
+			response = sendCommand("readpicture " + encodeName(song.file) + " " + QByteArray::number(firstRun ? 0 : (imageSize - dataToRead)), emitErrors);
 		}
 		else {
-			response = sendCommand("albumart " + encodeName(path) + " " + QByteArray::number(firstRun ? 0 : (imageSize - dataToRead)));
+			response = sendCommand("albumart " + encodeName(path) + " " + QByteArray::number(firstRun ? 0 : (imageSize - dataToRead)), emitErrors);
 		}
 		if (!response.ok && !embedded && supportsReadPicture()) {
 			DBUG << "albumart query failed; trying embedded";
@@ -1625,7 +1704,7 @@ void MPDConnection::getCover(const Song& song)
 		DBUG << "chunk size" << chunkSize;
 
 		int startOfChunk = (chunkSizeEnd + 1) - response.data.constData();
-		if (startOfChunk + chunkSize > response.data.length()) {
+		if (chunkSize <= 0 || chunkSize > dataToRead || chunkSize > response.data.length() - startOfChunk) {
 			DBUG << "Invalid chunk size";
 			break;
 		}
@@ -1635,7 +1714,10 @@ void MPDConnection::getCover(const Song& song)
 	}
 
 	DBUG << dataToRead << imageData.size();
-	emit albumArt(song, 0 == dataToRead ? imageData : QByteArray());
+	if (fromTags) {
+		*fromTags = embedded;
+	}
+	return 0 == dataToRead ? imageData : QByteArray();
 }
 
 /*
