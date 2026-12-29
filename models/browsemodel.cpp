@@ -59,9 +59,121 @@ QStringList BrowseModel::FolderItem::allEntries(bool allowPlaylists) const
 BrowseModel::BrowseModel(QObject* p)
 	: ActionModel(p), root(new FolderItem("/", nullptr)), enabled(false), dbVersion(0)
 {
+	auto* mpd = MPDConnection::self();
+	connect(mpd, &MPDConnection::folderScanFinished, this, &BrowseModel::refreshBranch);
+	connect(mpd, &MPDConnection::folderListingFailed, this, [this](const QString& path) {
+		refreshing.remove(path);
+		if (auto* folder = folderIndex.value(path); folder && folder->isFetching()) {
+			folder->setState(FolderItem::State_Initial);
+		}
+	});
 	icn = Icon::fa(fa::fa_solid, fa::fa_server);
 	connect(this, SIGNAL(listFolder(QString)), MPDConnection::self(), SLOT(listFolder(QString)));
 	folderIndex.insert(root->getPath(), root);
+}
+
+void BrowseModel::refreshBranch(const QString& path)
+{
+	if (!enabled || path.isEmpty()) {
+		return;
+	}
+	// Unopened folders will fetch current contents on first expansion.
+	const auto paths = folderIndex.keys();
+	for (const auto& key : paths) {
+		if (key != path && !key.startsWith(path + '/')) {
+			continue;
+		}
+		auto* folder = folderIndex.value(key);
+		if (folder && !folder->canFetchMore() && !refreshing.contains(key)) {
+			refreshing.insert(key);
+			emit listFolder(key);
+		}
+	}
+}
+
+void BrowseModel::forgetFolder(FolderItem* folder)
+{
+	folderIndex.remove(folder->getPath());
+	refreshing.remove(folder->getPath());
+	for (auto* child : folder->children) {
+		if (child->isFolder()) {
+			forgetFolder(static_cast<FolderItem*>(child));
+		}
+	}
+}
+
+void BrowseModel::reconcile(FolderItem* parent, const QStringList& folders, const QList<Song>& songs)
+{
+	// Keep surviving nodes and their persistent indexes, including expanded folders.
+	const auto idx = createIndex(parent->getRow(), 0, parent);
+	auto& children = parent->children;
+	auto renumber = [&](int from) {
+		for (int i = from; i < children.size(); ++i) {
+			children[i]->setRow(i);
+		}
+	};
+	QMultiHash<QString, Item*> existing;
+	for (auto* child : children) {
+		const auto key = child->isFolder() ? static_cast<FolderItem*>(child)->getPath() : static_cast<TrackItem*>(child)->getSong().file;
+		existing.insert(key, child);
+	}
+	QList<Item*> desired;
+	for (const auto& path : folders) {
+		auto* item = existing.value(path);
+		if (item && item->isFolder()) {
+			desired.append(existing.take(path));
+		}
+		else {
+			desired.append(new FolderItem(path.section('/', -1), path, parent));
+		}
+	}
+	for (const auto& song : songs) {
+		auto* item = existing.value(song.file);
+		if (item && !item->isFolder()) {
+			static_cast<TrackItem*>(item)->setSong(song);
+			desired.append(existing.take(song.file));
+		}
+		else {
+			desired.append(new TrackItem(song, parent));
+		}
+	}
+
+	emit branchChanging();
+	for (auto* removed : existing) {
+		const int row = removed->getRow();
+		beginRemoveRows(idx, row, row);
+		if (removed->isFolder()) {
+			forgetFolder(static_cast<FolderItem*>(removed));
+		}
+		delete children.takeAt(row);
+		renumber(row);
+		endRemoveRows();
+	}
+	for (int row = 0; row < desired.size(); ++row) {
+		auto* item = desired[row];
+		const int old = item->getRow();
+		if (children.value(old) != item) {
+			beginInsertRows(idx, row, row);
+			children.insert(row, item);
+			if (item->isFolder()) {
+				auto* folder = static_cast<FolderItem*>(item);
+				folderIndex.insert(folder->getPath(), folder);
+			}
+			renumber(row);
+			endInsertRows();
+		}
+		else if (old != row) {
+			beginMoveRows(idx, old, old, idx, row);
+			children.move(old, row);
+			renumber(row);
+			endMoveRows();
+		}
+	}
+	parent->setState(FolderItem::State_Fetched);
+	if (!songs.isEmpty()) {
+		emit dataChanged(index(folders.size(), 0, idx), index(children.size() - 1, 0, idx));
+	}
+	emit branchChanged();
 }
 
 QString BrowseModel::name() const
@@ -82,6 +194,7 @@ QString BrowseModel::descr() const
 void BrowseModel::clear()
 {
 	beginResetModel();
+	refreshing.clear();
 	root->clear();
 	folderIndex.clear();
 	folderIndex.insert(root->getPath(), root);
@@ -306,7 +419,7 @@ void BrowseModel::connectionChanged()
 void BrowseModel::statsUpdated(const MPDStatsValues& stats)
 {
 	if (stats.dbUpdate != dbVersion) {
-		if (0 != dbVersion) {
+		if (0 != dbVersion && !stats.folderScan) {
 			connectionChanged();
 		}
 		dbVersion = stats.dbUpdate;
@@ -316,10 +429,15 @@ void BrowseModel::statsUpdated(const MPDStatsValues& stats)
 void BrowseModel::folderContents(const QString& path, const QStringList& folders, const QList<Song>& songs)
 {
 	QMap<QString, FolderItem*>::Iterator it = folderIndex.find(path);
+	if (refreshing.remove(path) && it != folderIndex.end()) {
+		reconcile(it.value(), folders, songs);
+		return;
+	}
 	if (it == folderIndex.end() || 0 != it.value()->getChildCount()) {
 		return;
 	}
 
+	it.value()->setState(FolderItem::State_Fetched);
 	if (folders.count() + songs.count()) {
 		QModelIndex idx = it.value() == root ? QModelIndex() : createIndex(it.value()->getRow(), 0, it.value());
 
@@ -332,7 +450,6 @@ void BrowseModel::folderContents(const QString& path, const QStringList& folders
 		for (const Song& song : songs) {
 			it.value()->add(new TrackItem(song, it.value()));
 		}
-		it.value()->setState(FolderItem::State_Fetched);
 		endInsertRows();
 	}
 }

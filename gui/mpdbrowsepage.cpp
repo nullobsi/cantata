@@ -32,13 +32,108 @@
 #include "support/utils.h"
 #include "widgets/icons.h"
 #include "widgets/menubutton.h"
+#include <QAbstractItemView>
+#include <QApplication>
+#include <QContextMenuEvent>
+#include <QPainter>
+#include <QScrollBar>
+#include <QToolTip>
+#include <QMenu>
 #include <QDesktopServices>
 #include <QUrl>
+
+namespace {
+class FolderMenu : public QMenu {
+public:
+	FolderMenu(QWidget* parent, QAction* update, bool shift)
+		: QMenu(parent), action(new QAction(this)), hint(MpdBrowsePage::tr("Shift: Rescan"))
+	{
+		action->setToolTip(update->toolTip());
+		// Shift may be released before exec() returns.
+		connect(action, &QAction::triggered, this, [this]() { requestedRescan = force; });
+		for (auto* entry : parent->actions()) {
+			addAction(entry == update ? action : entry);
+		}
+		setShift(shift);
+	}
+
+	QAction* scanAction() const { return action; }
+	bool rescan() const { return requestedRescan; }
+
+protected:
+	void keyPressEvent(QKeyEvent* event) override
+	{
+		if (event->key() == Qt::Key_Shift) {
+			setShift(true);
+		}
+		else {
+			QMenu::keyPressEvent(event);
+		}
+	}
+
+	void keyReleaseEvent(QKeyEvent* event) override
+	{
+		if (event->key() == Qt::Key_Shift) {
+			setShift(false);
+		}
+		else {
+			QMenu::keyReleaseEvent(event);
+		}
+	}
+
+	void paintEvent(QPaintEvent* event) override
+	{
+		QMenu::paintEvent(event);
+		if (!force && action->isEnabled()) {
+			QPainter painter(this);
+			painter.setPen(palette().color(activeAction() == action ? QPalette::HighlightedText : QPalette::Text));
+			painter.setOpacity(0.65);
+			painter.drawText(actionGeometry(action).adjusted(12, 0, -12, 0), Qt::AlignTrailing | Qt::AlignVCenter, hint);
+		}
+	}
+
+	bool event(QEvent* event) override
+	{
+		if (event->type() == QEvent::ToolTip) {
+			auto* help = static_cast<QHelpEvent*>(event);
+			if (actionAt(help->pos()) == action) {
+				QToolTip::showText(help->globalPos(), action->toolTip(), this, actionGeometry(action));
+				return true;
+			}
+		}
+		return QMenu::event(event);
+	}
+
+private:
+	void setShift(bool shift)
+	{
+		force = shift;
+		// Reserve space for the hint without assigning a keyboard shortcut.
+		const int width = fontMetrics().horizontalAdvance(hint);
+		const int space = qMax(1, fontMetrics().horizontalAdvance(' '));
+		action->setText(force ? MpdBrowsePage::tr("Force Rescan This Folder")
+		                      : MpdBrowsePage::tr("Update This Folder") + '\t' + QString(width / space + 2, QChar(0xa0)));
+		update();
+	}
+
+	QAction* action;
+	QString hint;
+	bool force = false;
+	bool requestedRescan = false;
+};
+}
 
 MpdBrowsePage::MpdBrowsePage(QWidget* p)
 	: SinglePageWidget(p), model(this)
 {
 	browseAction = new Action(Icon::fa(fa::fa_solid, fa::fa_folder_open), tr("Open In File Manager"), this);
+	updateFolderAction = new Action(tr("Update This Folder"), this);
+	updateFolderAction->setToolTip(tr("Update this folder and its subfolders. Hold Shift to rescan all files, including unchanged ones."));
+	updateFolderAction->setEnabled(false);
+	connect(updateFolderAction, &QAction::triggered, this, [this]() {
+		scanSelection(QApplication::keyboardModifiers().testFlag(Qt::ShiftModifier));
+	});
+	connect(this, &MpdBrowsePage::scanFolder, MPDConnection::self(), &MPDConnection::scanFolder, Qt::QueuedConnection);
 	connect(view, SIGNAL(itemsSelected(bool)), this, SLOT(controlActions()));
 	connect(view, SIGNAL(doubleClicked(const QModelIndex&)), this, SLOT(itemDoubleClicked(const QModelIndex&)));
 	connect(view, SIGNAL(headerClicked(int)), SLOT(headerClicked(int)));
@@ -68,11 +163,26 @@ MpdBrowsePage::MpdBrowsePage(QWidget* p)
 #endif// TagLib_FOUND
 #endif
 	view->addAction(browseAction);
+	view->addSeparator();
+	view->addAction(updateFolderAction);
 #ifdef ENABLE_DEVICES_SUPPORT
 	view->addSeparator();
 	view->addAction(StdActions::self()->deleteSongsAction);
 #endif
 	view->setModel(&model);
+	for (auto* list : view->findChildren<QAbstractItemView*>()) {
+		list->viewport()->installEventFilter(this);
+	}
+	connect(&model, &BrowseModel::branchChanging, this, [this]() {
+		scrollX = view->view()->horizontalScrollBar()->value();
+		scrollY = view->view()->verticalScrollBar()->value();
+	});
+	connect(&model, &BrowseModel::branchChanged, this, [this]() {
+		auto* list = view->view();
+		list->doItemsLayout();
+		list->horizontalScrollBar()->setValue(scrollX);
+		list->verticalScrollBar()->setValue(scrollY);
+	});
 	view->closeSearch();
 	view->alwaysShowHeader();
 	connect(view, SIGNAL(updateToPlayQueue(QModelIndex, bool)), this, SLOT(updateToPlayQueue(QModelIndex, bool)));
@@ -125,7 +235,36 @@ void MpdBrowsePage::controlActions()
 #endif
 #endif// TagLib_FOUND
 
-	browseAction->setEnabled(enable && 1 == selected.count() && folderSelected);
+	const bool singleFolder = selected.count() == 1 && folderSelected;
+	browseAction->setEnabled(singleFolder);
+	const bool canScan = singleFolder && !MPDConnection::self()->isMopidy();
+	updateFolderAction->setEnabled(canScan);
+}
+
+bool MpdBrowsePage::eventFilter(QObject* watched, QEvent* event)
+{
+	if (event->type() == QEvent::ContextMenu && watched == view->view()->viewport() && updateFolderAction->isEnabled()) {
+		auto* context = static_cast<QContextMenuEvent*>(event);
+		FolderMenu menu(view->view(), updateFolderAction, context->modifiers().testFlag(Qt::ShiftModifier));
+		const QPersistentModelIndex original(view->view()->currentIndex());
+		if (menu.exec(context->globalPos()) == menu.scanAction() && original.isValid() && original == view->view()->currentIndex()) {
+			scanSelection(menu.rescan());
+		}
+		return true;
+	}
+	return SinglePageWidget::eventFilter(watched, event);
+}
+
+void MpdBrowsePage::scanSelection(bool rescan)
+{
+	const auto selected = view->selectedIndexes(false);
+	if (selected.size() != 1) {
+		return;
+	}
+	auto* item = static_cast<BrowseModel::Item*>(selected.first().internalPointer());
+	if (item && item->isFolder()) {
+		emit scanFolder(static_cast<BrowseModel::FolderItem*>(item)->getPath(), rescan);
+	}
 }
 
 void MpdBrowsePage::itemDoubleClicked(const QModelIndex&)

@@ -43,6 +43,7 @@ struct MPDStatsValues {
 	quint32 playtime;
 	quint32 dbPlaytime;
 	time_t dbUpdate;
+	bool folderScan = false;
 };
 
 class MPDStats : public QObject {

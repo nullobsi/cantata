@@ -53,6 +53,7 @@ public:
 	void showEvent(QShowEvent* e) override;
 
 Q_SIGNALS:
+	void scanFolder(const QString& path, bool rescan);
 	void addToDevice(const QString& from, const QString& to, const QList<Song>& songs);
 	void deleteSongs(const QString& from, const QList<Song>& songs);
 
@@ -69,6 +70,11 @@ private:
 	void controlActions() override;
 
 private:
+	void scanSelection(bool rescan);
+	Action* updateFolderAction;
+	bool eventFilter(QObject* watched, QEvent* event) override;
+	int scrollX = 0;
+	int scrollY = 0;
 	Action* browseAction;
 	BrowseModel model;
 };
