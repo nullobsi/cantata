@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(ServerFolderTests LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Core Test)
+enable_testing()
+set(CMAKE_AUTOMOC ON)
+add_executable(serverfolder_test serverfolder_test.cpp)
+target_link_libraries(serverfolder_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME serverfolder COMMAND serverfolder_test)

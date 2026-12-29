@@ -53,6 +53,7 @@ public:
 	void showEvent(QShowEvent* e) override;
 
 Q_SIGNALS:
+	void requestFolderStorage(const QString& path);
 	void addToDevice(const QString& from, const QString& to, const QList<Song>& songs);
 	void deleteSongs(const QString& from, const QList<Song>& songs);
 
@@ -69,6 +70,7 @@ private:
 	void controlActions() override;
 
 private:
+	void openServerFolder(const QString& connection, const QString& path, const QString& storage, const QString& suffix);
 	Action* browseAction;
 	BrowseModel model;
 };

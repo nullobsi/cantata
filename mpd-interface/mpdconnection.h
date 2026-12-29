@@ -376,6 +376,7 @@ public Q_SLOTS:
 	// Admin
 	void updateMaybe();
 	void update();
+	void requestFolderStorage(const QString& path);
 
 	// Playlists
 	//     void listPlaylist(const QString &name);
@@ -430,6 +431,7 @@ Q_SIGNALS:
 	void movedInPlaylist(const QString& name, const QList<quint32>& items, quint32 pos);
 	void updatingDatabase();
 	void updatedDatabase();
+	void folderStorage(const QString& connection, const QString& path, const QString& storage, const QString& suffix);
 	void playlistLoaded(const QString& playlist);
 	void added(const QStringList& files);
 	void replayGain(const QString&);

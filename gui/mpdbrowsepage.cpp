@@ -25,6 +25,7 @@
 #include "customactions.h"
 #include "models/mpdlibrarymodel.h"
 #include "mpd-interface/mpdconnection.h"
+#include "mpd-interface/serverfolder.h"
 #include "settings.h"
 #include "stdactions.h"
 #include "support/action.h"
@@ -32,6 +33,8 @@
 #include "support/utils.h"
 #include "widgets/icons.h"
 #include "widgets/menubutton.h"
+#include <QDir>
+#include <QFileDialog>
 #include <QDesktopServices>
 #include <QUrl>
 
@@ -43,6 +46,8 @@ MpdBrowsePage::MpdBrowsePage(QWidget* p)
 	connect(view, SIGNAL(doubleClicked(const QModelIndex&)), this, SLOT(itemDoubleClicked(const QModelIndex&)));
 	connect(view, SIGNAL(headerClicked(int)), SLOT(headerClicked(int)));
 	connect(browseAction, SIGNAL(triggered()), this, SLOT(openFileManager()));
+	connect(this, &MpdBrowsePage::requestFolderStorage, MPDConnection::self(), &MPDConnection::requestFolderStorage, Qt::QueuedConnection);
+	connect(MPDConnection::self(), &MPDConnection::folderStorage, this, &MpdBrowsePage::openServerFolder);
 	connect(MPDConnection::self(), SIGNAL(updatingFileList()), view, SLOT(updating()));
 	connect(MPDConnection::self(), SIGNAL(updatedFileList()), view, SLOT(updated()));
 	connect(MPDConnection::self(), SIGNAL(updatingDatabase()), view, SLOT(updating()));
@@ -149,7 +154,56 @@ void MpdBrowsePage::openFileManager()
 
 	BrowseModel::Item* item = static_cast<BrowseModel::Item*>(selected.at(0).internalPointer());
 	if (item->isFolder()) {
-		QDesktopServices::openUrl(QUrl::fromLocalFile(MPDConnection::self()->getDetails().dir + static_cast<BrowseModel::FolderItem*>(item)->getPath()));
+		const auto relative = QDir::fromNativeSeparators(static_cast<BrowseModel::FolderItem*>(item)->getPath());
+		if (!ServerFolder::validPath(relative)) {
+			MessageBox::error(this, tr("Invalid server folder path."));
+			return;
+		}
+		emit requestFolderStorage(relative);
+	}
+}
+
+void MpdBrowsePage::openServerFolder(const QString& connection, const QString& path, const QString& storage, const QString& suffix)
+{
+	const auto details = MPDConnection::self()->getDetails();
+	if (details.name != connection) {
+		return;
+	}
+
+	Configuration config(MPDConnectionDetails::configGroupName(connection));
+	QString target = ServerFolder::resolve(config.get("fileManagerRoot", QString()), path);
+	if (target.isEmpty()) {
+		target = ServerFolder::resolve(details.dir, path);
+	}
+	if (target.isEmpty() && !storage.isEmpty()) {
+		const QString root = ServerFolder::localRoot(storage);
+		// Do not probe a server-provided network share before the user approves it.
+		const bool network = root.startsWith("//");
+		if (network && config.get("approvedShare", QString()) != root) {
+			const auto prompt = tr("Allow Cantata to access the network share %1 suggested by MPD?").arg(root.toHtmlEscaped());
+			if (MessageBox::Yes != MessageBox::questionYesNo(this, prompt, tr("Open In File Manager"))) {
+				return;
+			}
+		}
+		target = ServerFolder::resolve(root, suffix);
+		if (network && !target.isEmpty()) {
+			config.set("approvedShare", root);
+		}
+	}
+	if (target.isEmpty()) {
+		const auto root = QFileDialog::getExistingDirectory(this, tr("Select the local root of the MPD music library"));
+		if (root.isEmpty()) {
+			return;
+		}
+		target = ServerFolder::resolve(root, path);
+		if (target.isEmpty()) {
+			MessageBox::error(this, tr("Folder not found: %1").arg(QDir(root).filePath(path)));
+			return;
+		}
+		config.set("fileManagerRoot", root);
+	}
+	if (!QDesktopServices::openUrl(QUrl::fromLocalFile(target))) {
+		MessageBox::error(this, tr("Could not open %1 in the file manager.").arg(target));
 	}
 }
 

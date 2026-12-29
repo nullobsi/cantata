@@ -25,6 +25,7 @@
  */
 
 #include "mpdconnection.h"
+#include "serverfolder.h"
 #include "models/streamsmodel.h"
 #include "mpdparseutils.h"
 #ifdef ENABLE_SIMPLE_MPD_SUPPORT
@@ -1865,6 +1866,19 @@ void MPDConnection::updateMaybe()
 	if (!details.autoUpdate) {
 		update();
 	}
+}
+
+void MPDConnection::requestFolderStorage(const QString& path)
+{
+	QByteArray listing;
+	if (!isMopidy()) {
+		const auto response = sendCommand("listmounts", false);
+		if (response.ok) {
+			listing = response.data;
+		}
+	}
+	const auto mount = ServerFolder::findMount(listing, path);
+	emit folderStorage(details.name, path, mount.root, mount.suffix);
 }
 
 void MPDConnection::update()
