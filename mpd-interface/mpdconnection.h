@@ -469,6 +469,7 @@ Q_SIGNALS:
 
 	void ifaceIp(const QString& addr);
 
+	void thumbnailCacheCleared();
 	void folderThumbnail(const QString& path, quint64 generation, const QImage& image);
 	void albumArt(const Song& song, const QByteArray& data);
 
@@ -478,8 +479,10 @@ private Q_SLOTS:
 
 private:
 	struct ThumbnailJob;
+	quint64 thumbnailRevision = 0;
+	void finishThumbnail(const ThumbnailJob& job, const QImage& image);
 	void advanceThumbnail(ThumbnailJob job);
-	QByteArray coverBytes(const Song& song, const QString& path, bool emitErrors, bool* fromTags = nullptr);
+	QByteArray coverBytes(const Song& song, const QString& path, bool emitErrors, bool* fromTags = nullptr, bool* cacheable = nullptr);
 	enum ConnectionReturn {
 		Success,
 		Failed,
@@ -522,7 +525,7 @@ private:
 	QSet<QString> tagTypes;
 	bool canUseStickers;
 	MPDConnectionDetails details;
-	time_t dbUpdate;
+	time_t dbUpdate = 0;
 	// Use 2 sockets, 1 for commands and 1 to receive MPD idle events.
 	// Cant use 1, as we could write a command just as an idle event is ready to read
 	MpdSocket sock;

@@ -153,7 +153,11 @@ private:
 	int coverSize = 48;
 	bool thumbnails = false;
 	quint64 generation = 0;
-	mutable QCache<QString, QIcon> images{512};
+	struct Thumbnail {
+		QIcon icon;
+		qint64 expires;
+	};
+	mutable QCache<QString, Thumbnail> images{512};
 	mutable QStringList pending;
 	mutable QString active;
 	QIcon icn;

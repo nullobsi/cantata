@@ -52,6 +52,7 @@ public:
 
 Q_SIGNALS:
 	void count(int num, quint64 space);
+	void cleared();
 
 public Q_SLOTS:
 	void getCount();
@@ -87,6 +88,7 @@ Q_SIGNALS:
 	void getCount();
 	void deleteAll();
 	void updated();
+	void cleared();
 
 private Q_SLOTS:
 	void update(int itemCount, quint64 space);
