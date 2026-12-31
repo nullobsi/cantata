@@ -66,7 +66,7 @@ LyricSettings::LyricSettings(QWidget* p)
 			int r = 0, c = 0, rs = 1, cs = 1;
 			grid->getItemPosition(0, &r, &c, &rs, &cs);
 			QLayoutItem* item = grid->takeAt(0);
-			saved.append(Pos{ item, r, c, rs, cs, item ? item->alignment() : Qt::Alignment() });
+			saved.append(Pos{item, r, c, rs, cs, item ? item->alignment() : Qt::Alignment()});
 		}
 		for (const Pos& pos : saved) {
 			grid->addItem(pos.item, pos.r + 1, pos.c, pos.rs, pos.cs, pos.align);
