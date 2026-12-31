@@ -44,10 +44,10 @@ public:
 
 	struct RuleItem {
 		enum Type {
-			XmlTag,    // <item tag="&lt;div class=&quot;x&quot;&gt;"/>
-			Range,     // <item begin="..." end="..."/>
-			Container, // <item container="attribute-name"/>
-			Json       // <item json="path/to/key"/>
+			XmlTag,   // <item tag="&lt;div class=&quot;x&quot;&gt;"/>
+			Range,    // <item begin="..." end="..."/>
+			Container,// <item container="attribute-name"/>
+			Json      // <item json="path/to/key"/>
 		};
 
 		RuleItem(Type t, const QString& b, const QString& e = QString())
