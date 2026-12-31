@@ -40,8 +40,6 @@ class Device;
      */
 class SOLID_EXPORT OpticalDrive : public StorageDrive {
 	Q_OBJECT
-	Q_ENUMS(MediumType)
-	Q_FLAGS(MediumTypes)
 	Q_PROPERTY(MediumTypes supportedMedia READ supportedMedia)
 	Q_PROPERTY(int readSpeed READ readSpeed)
 	Q_PROPERTY(int writeSpeed READ writeSpeed)
@@ -86,11 +84,13 @@ public:
 		              HdDvd = 0x02000,
 		              HdDvdr = 0x04000,
 		              HdDvdrw = 0x08000 };
+	Q_ENUM(MediumType)
 
 	/**
          * This type stores an OR combination of MediumType values.
          */
 	Q_DECLARE_FLAGS(MediumTypes, MediumType)
+	Q_FLAG(MediumTypes)
 
 private:
 	/**

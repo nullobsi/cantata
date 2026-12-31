@@ -37,7 +37,6 @@ class Device;
      */
 class SOLID_EXPORT StorageVolume : public DeviceInterface {
 	Q_OBJECT
-	Q_ENUMS(UsageType)
 	Q_PROPERTY(bool ignored READ isIgnored)
 	Q_PROPERTY(UsageType usage READ usage)
 	Q_PROPERTY(QString fsType READ fsType)
@@ -63,6 +62,7 @@ public:
 		             PartitionTable = 3,
 		             Raid = 4,
 		             Encrypted = 5 };
+	Q_ENUM(UsageType)
 
 private:
 	/**

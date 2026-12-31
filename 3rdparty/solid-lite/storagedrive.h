@@ -37,7 +37,6 @@ class Device;
      */
 class SOLID_EXPORT StorageDrive : public DeviceInterface {
 	Q_OBJECT
-	Q_ENUMS(Bus DriveType)
 	Q_PROPERTY(Bus bus READ bus)
 	Q_PROPERTY(DriveType driveType READ driveType)
 	Q_PROPERTY(bool removable READ isRemovable)
@@ -64,6 +63,7 @@ public:
 		       Scsi,
 		       Sata,
 		       Platform };
+	Q_ENUM(Bus)
 
 	/**
          * This enum type defines the type of drive a storage device can be.
@@ -87,6 +87,7 @@ public:
 		             SmartMedia,
 		             SdMmc,
 		             Xd };
+	Q_ENUM(DriveType)
 
 private:
 	/**

@@ -35,13 +35,13 @@ class Action : public QAction {
 
 	Q_PROPERTY(QKeySequence shortcut READ shortcut WRITE setShortcut)
 	Q_PROPERTY(bool shortcutConfigurable READ isShortcutConfigurable WRITE setShortcutConfigurable)
-	Q_FLAGS(ShortcutType)
 
 public:
 	enum ShortcutType {
 		ActiveShortcut = 0x01,
 		DefaultShortcut = 0x02
 	};
+	Q_ENUM(ShortcutType)
 	Q_DECLARE_FLAGS(ShortcutTypes, ShortcutType)
 
 	static void initIcon(QAction* act);
