@@ -66,6 +66,7 @@ Q_SIGNALS:
 
 public Q_SLOTS:
 	void downloadFinished();
+	void lrclibFinished();
 	void lyricsReady(int, QString lyrics);
 	void update();
 	void search();
@@ -95,6 +96,7 @@ private:
 	QString mpdFileName() const;
 	QString cacheFileName() const;
 	void getLyrics();
+	void fetchLrclib(bool exact);
 	void setMode(Mode m);
 	bool saveFile(const QString& fileName);
 

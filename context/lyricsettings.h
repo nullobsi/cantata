@@ -29,6 +29,7 @@
 #include <QStringList>
 #include <QWidget>
 
+class QCheckBox;
 class QListWidgetItem;
 class UltimateLyricsProvider;
 
@@ -43,8 +44,13 @@ public:
 
 	void showEvent(QShowEvent* e) override;
 
+private Q_SLOTS:
+	void toggleProviders(bool enabled);
+
 private:
 	bool loadedXml;
+	QCheckBox* useProviders;
+	QCheckBox* useLrclib;
 };
 
 #endif// LYRICSETTINGS_H

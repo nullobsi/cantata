@@ -79,7 +79,7 @@ i18n: ectx: property (text), widget (QTreeWidget, tracks)
 If this search does find new lyrics, these will still be associated with the original song title and artist as displayed in Cantata.</source>
         <translation type="vanished">В случае если Cantata не нашла текста песни, или нашла неправильный вариант, введите здесь новые ключевые слова для поиска. Например, текущая песня может быть ковер-версией, в таком случае может помочь поиск слов от изначального исполнителя .
 
-Если этот поиск не принесёт новых результатов, слова песни будут привязаны к названию оригинала и к изначальному артисту, как это показано в Cantata.</translation>
+Если этот поиск не принесёт новых результатов, текст песни будет привязан к названию оригинала и к изначальному артисту, как это показано в Cantata.</translation>
     </message>
     <message>
         <source>Title:</source>
@@ -117,11 +117,11 @@ i18n: ectx: property (text), widget (StateLabel, artistLabel)
     </message>
     <message>
         <source>Search For Lyrics</source>
-        <translation type="vanished">Искать слова песни</translation>
+        <translation type="vanished">Искать текст песни</translation>
     </message>
     <message>
         <source>Choose the websites you want to use when searching for lyrics.</source>
-        <translation type="vanished">Сайты для поиска текстов песен</translation>
+        <translation type="vanished">Сайты для поиска текста песен</translation>
     </message>
     <message>
         <source>Song Information</source>
@@ -148,7 +148,7 @@ i18n: ectx: property (text), widget (StateLabel, artistLabel)
     </message>
     <message>
         <source>Lyrics</source>
-        <translation type="vanished">Слова песни</translation>
+        <translation type="vanished">Текст песни</translation>
     </message>
     <message>
         <source>Information</source>
@@ -160,19 +160,19 @@ i18n: ectx: property (text), widget (StateLabel, artistLabel)
     </message>
     <message>
         <source>Scroll Lyrics</source>
-        <translation type="vanished">Прокрутка слов песни</translation>
+        <translation type="vanished">Прокрутка текста песни</translation>
     </message>
     <message>
         <source>Refresh Lyrics</source>
-        <translation type="vanished">Обновить слова песни</translation>
+        <translation type="vanished">Обновить текст песни</translation>
     </message>
     <message>
         <source>Edit Lyrics</source>
-        <translation type="vanished">Изменить слова песни</translation>
+        <translation type="vanished">Изменить текст песни</translation>
     </message>
     <message>
         <source>Delete Lyrics File</source>
-        <translation type="vanished">Удалить файл со словами песни</translation>
+        <translation type="vanished">Удалить файл с текстом песни</translation>
     </message>
     <message>
         <source>Refresh Track Information</source>
@@ -193,7 +193,7 @@ i18n: ectx: property (text), widget (QTreeWidget, tracks)
         <source>Reload lyrics?
 
 Reload from disk, or delete disk copy and download?</source>
-        <translation type="vanished">Загрузить слова песни повторно?
+        <translation type="vanished">Загрузить текст песни повторно?
 
 Перезагрузить с диска или удалить копию с диска и загрузить заново?</translation>
     </message>
@@ -223,7 +223,7 @@ Reload from disk, or delete disk copy and download?</source>
     </message>
     <message>
         <source>Delete lyrics file?</source>
-        <translation type="vanished">Удалить файл со словами песни?</translation>
+        <translation type="vanished">Удалить файл с текстом песни?</translation>
     </message>
     <message>
         <source>Delete File</source>
@@ -382,7 +382,7 @@ i18n: ectx: property (text), widget (QPushButton, year)
     </message>
     <message>
         <source>Fetching lyrics via %1</source>
-        <translation type="vanished">Загрузка слов песни с %1</translation>
+        <translation type="vanished">Загрузка текста песни с %1</translation>
     </message>
     <message>
         <source>(Polish Translations)</source>
@@ -3968,7 +3968,7 @@ i18n: ectx: property (text), widget (QCheckBox, storeLyricsInMpdDir)
 i18n: file: gui/initialsettingswizard.ui:682
 i18n: ectx: property (text), widget (QCheckBox, storeLyricsInMpdDir)
 </extracomment>
-        <translation type="vanished">Сохранять загруженные тексты песен в папке с музыкой</translation>
+        <translation type="vanished">Сохранять загруженные текст песен в папке с музыкой</translation>
     </message>
     <message>
         <source>Save downloaded backdrops in music folder</source>
@@ -3994,7 +3994,7 @@ i18n: ectx: property (text), widget (NoteLabel, label_2)
 i18n: file: gui/initialsettingswizard.ui:696
 i18n: ectx: property (text), widget (NoteLabel, persNote)
 </extracomment>
-        <translation type="vanished">Если в параметрах Cantata указано хранить слова песен, обложки дисков или фоновое оформление внутри папки с музыкой, но у пользователя нет доступа на запись в эту папку, то Cantata будет сохранять эти файлы в папке кеша пользователя.</translation>
+        <translation type="vanished">Если в параметрах Cantata указано хранить текст песен, обложки дисков или фоновое оформление внутри папки с музыкой, но у пользователя нет доступа на запись в эту папку, то Cantata будет сохранять эти файлы в папке кеша пользователя.</translation>
     </message>
     <message>
         <source>Cantata First Run</source>
@@ -4057,7 +4057,7 @@ i18n: ectx: property (text), widget (QLabel, label_4)
         <extracomment>i18n: file: gui/initialsettingswizard.ui:481
 i18n: ectx: property (text), widget (NoteLabel, musicFolderNoteLabel)
 </extracomment>
-        <translation type="vanished">Параметр «Папка с музыкой» используется для поиска обложек, слов песен и т.п. Если запущенный экземпляр MPD является удалённым хостом, то этот параметр можно указать в виде HTTP URL.</translation>
+        <translation type="vanished">Параметр «Папка с музыкой» используется для поиска обложек, текста песен и т.п. Если запущенный экземпляр MPD является удалённым хостом, то этот параметр можно указать в виде HTTP URL.</translation>
     </message>
     <message>
         <source>Music folder</source>
@@ -4078,7 +4078,7 @@ i18n: ectx: property (text), widget (QLabel, label_12)
         <extracomment>i18n: file: gui/initialsettingswizard.ui:643
 i18n: ectx: property (text), widget (QLabel, label_5f)
 </extracomment>
-        <translation type="vanished">&lt;p&gt;Cantata загружает отсутствующие обложки и слова песен из Интернета.&lt;/p&gt;&lt;p&gt;Для каждого загруженного элемента необходимо подтверждать, сохранять ли его в папке с музыкой или в папках с персональным кешем пользователя&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Cantata загружает отсутствующие обложки и текст песен из Интернета.&lt;/p&gt;&lt;p&gt;Для каждого загруженного элемента необходимо подтверждать, сохранять ли его в папке с музыкой или в папках с персональным кешем пользователя&lt;/p&gt;</translation>
     </message>
     <message>
         <source>The &apos;Music folder&apos; is set to a HTTP address, and Cantata currently cannot upload files to external HTTP servers. Therefore, the above settings should be left un-checked.</source>
@@ -4113,7 +4113,7 @@ i18n: ectx: property (text), widget (NoteLabel, albumArtistsNoteLabel)
         <extracomment>i18n: file: gui/initialsettingswizard.ui:827
 i18n: ectx: property (text), widget (QLabel, groupWarningLabel)
 </extracomment>
-        <translation type="vanished">&lt;b&gt;Предупреждение:&lt;/b&gt; вы не являетесь членом группы &apos;users&apos;. Функционал программы Cantata улучшится (сохранение с правильными правами обложек, слов песен и т.п.) если вы (или ваш администратор) добавите своего пользователя в эту группу. Если вы будете делать это самостоятельно, то затем, для применения настройки, будет необходимо закончить текущий сеанс пользователя и снова войти в систему.</translation>
+        <translation type="vanished">&lt;b&gt;Предупреждение:&lt;/b&gt; вы не являетесь членом группы &apos;users&apos;. Функционал программы Cantata улучшится (сохранение с правильными правами обложек, текста песен и т.п.) если вы (или ваш администратор) добавите своего пользователя в эту группу. Если вы будете делать это самостоятельно, то затем, для применения настройки, будет необходимо закончить текущий сеанс пользователя и снова войти в систему.</translation>
     </message>
     <message>
         <source>Sidebar</source>
@@ -6377,7 +6377,7 @@ If &apos;Title&apos; is &quot;Wibble - Wobble&quot;, then &apos;Artist&apos; wil
     <message>
         <location filename="../gui/cachesettings.cpp" line="253"/>
         <source>Cantata caches various pieces of information (covers, lyrics, etc). Below is a summary of Cantata&apos;s current cache usage.</source>
-        <translation>Cantata сохраняет в кэше различную информацию (обложки, тексты песен и т. д.). Ниже приведена сводка текущего использования кэша Cantata.</translation>
+        <translation>Cantata сохраняет в кэше различную информацию (обложки, текст песен и т. д.). Ниже приведена сводка текущего использования кэша Cantata.</translation>
     </message>
     <message>
         <location filename="../gui/cachesettings.cpp" line="265"/>
@@ -6397,7 +6397,7 @@ If &apos;Title&apos; is &quot;Wibble - Wobble&quot;, then &apos;Artist&apos; wil
     <message>
         <location filename="../gui/cachesettings.cpp" line="270"/>
         <source>Lyrics</source>
-        <translation>Слова песни</translation>
+        <translation>Текст песни</translation>
     </message>
     <message>
         <location filename="../gui/cachesettings.cpp" line="271"/>
@@ -7759,7 +7759,7 @@ This cannot be undone.</source>
     <message>
         <location filename="../gui/initialsettingswizard.ui" line="484"/>
         <source>The &apos;Music folder&apos; setting is used to lookup cover-art, lyrics, etc. If your MPD instance is on a remote host, you may set this to a HTTP URL.</source>
-        <translation>Параметр «Папка с музыкой» используется для поиска обложек, слов песен и т.п. Если запущенный экземпляр MPD является удалённым хостом, то этот параметр можно указать в виде HTTP URL.</translation>
+        <translation>Параметр «Папка с музыкой» используется для поиска обложек, текста песен и т.п. Если запущенный экземпляр MPD является удалённым хостом, то этот параметр можно указать в виде HTTP URL.</translation>
     </message>
     <message>
         <location filename="../gui/initialsettingswizard.ui" line="514"/>
@@ -8608,7 +8608,17 @@ This cannot be undone.</source>
     <message>
         <location filename="../context/lyricsettings.cpp" line="34"/>
         <source>Choose the websites you want to use when searching for lyrics.</source>
-        <translation>Сайты для поиска текстов песен.</translation>
+        <translation>Сайты для поиска текста песен.</translation>
+    </message>
+    <message>
+        <location filename="../context/lyricsettings.cpp" line="43"/>
+        <source>Get song lyrics from the LRCLIB API (lrclib.net)</source>
+        <translation>Получать текст песен из API LRCLIB (lrclib.net)</translation>
+    </message>
+    <message>
+        <location filename="../context/lyricsettings.cpp" line="44"/>
+        <source>Get song lyrics from websites</source>
+        <translation>Получать текст песен с веб-сайтов</translation>
     </message>
 </context>
 <context>
@@ -8620,7 +8630,7 @@ This cannot be undone.</source>
 If this search does find new lyrics, these will still be associated with the original song title and artist as displayed in Cantata.</source>
         <translation>В случае если Cantata не нашла текст песни, или нашла неправильный вариант, введите здесь новые ключевые слова для поиска. Например, текущая песня может быть кавер-версией, в таком случае может помочь поиск слов от изначального исполнителя .
 
-Если этот поиск не принесёт новых результатов, слова песни будут привязаны к названию оригинала и к изначальному артисту, как это показано в Cantata.</translation>
+Если этот поиск не принесёт новых результатов, тексты песни будут привязаны к названию оригинала и к изначальному артисту, как это показано в Cantata.</translation>
     </message>
     <message>
         <location filename="../context/lyricsdialog.cpp" line="60"/>
@@ -8635,7 +8645,7 @@ If this search does find new lyrics, these will still be associated with the ori
     <message>
         <location filename="../context/lyricsdialog.cpp" line="64"/>
         <source>Search For Lyrics</source>
-        <translation>Искать слова песни</translation>
+        <translation>Искать текст песни</translation>
     </message>
 </context>
 <context>
@@ -9812,7 +9822,7 @@ This cannot be undone.</source>
     <message>
         <location filename="../context/othersettings.ui" line="203"/>
         <source>Save downloaded lyrics into music folder</source>
-        <translation>Сохранять загруженные тексты песен в папке с музыкой</translation>
+        <translation>Сохранять загруженные текст песен в папке с музыкой</translation>
     </message>
     <message>
         <location filename="../context/othersettings.ui" line="210"/>
@@ -13157,7 +13167,7 @@ Please check that the device is still attached.</source>
     <message>
         <location filename="../context/songview.cpp" line="99"/>
         <source>Lyrics</source>
-        <translation>Слова песни</translation>
+        <translation>Текст песни</translation>
     </message>
     <message>
         <location filename="../context/songview.cpp" line="99"/>
@@ -13172,22 +13182,22 @@ Please check that the device is still attached.</source>
     <message>
         <location filename="../context/songview.cpp" line="112"/>
         <source>Scroll Lyrics</source>
-        <translation>Прокрутка слов песни</translation>
+        <translation>Прокрутка текста песни</translation>
     </message>
     <message>
         <location filename="../context/songview.cpp" line="113"/>
         <source>Refresh Lyrics</source>
-        <translation>Обновить слова песни</translation>
+        <translation>Обновить текст песни</translation>
     </message>
     <message>
         <location filename="../context/songview.cpp" line="114"/>
         <source>Edit Lyrics</source>
-        <translation>Изменить слова песни</translation>
+        <translation>Изменить текст песни</translation>
     </message>
     <message>
         <location filename="../context/songview.cpp" line="115"/>
         <source>Delete Lyrics File</source>
-        <translation>Удалить файл со словами песни</translation>
+        <translation>Удалить файл с текстом песни</translation>
     </message>
     <message>
         <location filename="../context/songview.cpp" line="126"/>
@@ -13209,7 +13219,7 @@ Please check that the device is still attached.</source>
         <source>Reload lyrics?
 
 Reload from disk, or delete disk copy and download?</source>
-        <translation>Загрузить слова песни повторно?
+        <translation>Загрузить текст песни повторно?
 
 Перезагрузить с диска или удалить копию с диска и загрузить заново?</translation>
     </message>
@@ -13246,12 +13256,12 @@ Reload from disk, or delete disk copy and download?</source>
     <message>
         <location filename="../context/songview.cpp" line="219"/>
         <source>Failed to locate lyrics</source>
-        <translation>Не удалось найти слова песни</translation>
+        <translation>Не удалось найти текст песни</translation>
     </message>
     <message>
         <location filename="../context/songview.cpp" line="227"/>
         <source>Delete lyrics file?</source>
-        <translation>Удалить файл со словами песни?</translation>
+        <translation>Удалить файл с текстом песни?</translation>
     </message>
     <message>
         <location filename="../context/songview.cpp" line="227"/>
@@ -13468,7 +13478,7 @@ Reload from disk, or delete disk copy and download?</source>
     <message>
         <location filename="../context/songview.cpp" line="893"/>
         <source>Fetching lyrics via %1</source>
-        <translation>Загрузка слов песни с %1</translation>
+        <translation>Загрузка текста песни с %1</translation>
     </message>
 </context>
 <context>

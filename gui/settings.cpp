@@ -343,6 +343,16 @@ MPDParseUtils::CueSupport Settings::cueSupport()
 	return MPDParseUtils::toCueSupport(cfg.get("cueSupport", MPDParseUtils::toStr(MPDParseUtils::Cue_Ignore)));
 }
 
+bool Settings::lyricsProvidersEnabled()
+{
+	return cfg.get("lyricsProvidersEnabled", false);
+}
+
+bool Settings::lrclibLyricsEnabled()
+{
+	return cfg.get("lrclibLyricsEnabled", true);
+}
+
 QStringList Settings::lyricProviders()
 {
 	return cfg.get("lyricProviders", QStringList() << "genius.com");
@@ -877,6 +887,16 @@ void Settings::saveSingleTracksFolders(const QSet<QString>& v)
 void Settings::saveCueSupport(MPDParseUtils::CueSupport v)
 {
 	cfg.set("cueSupport", MPDParseUtils::toStr(v));
+}
+
+void Settings::saveLyricsProvidersEnabled(bool v)
+{
+	cfg.set("lyricsProvidersEnabled", v);
+}
+
+void Settings::saveLrclibLyricsEnabled(bool v)
+{
+	cfg.set("lrclibLyricsEnabled", v);
 }
 
 void Settings::saveLyricProviders(const QStringList& v)
