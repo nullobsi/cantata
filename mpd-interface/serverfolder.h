@@ -9,7 +9,7 @@ inline bool validPath(const QString& path)
 {
 	const auto parts = QDir::fromNativeSeparators(path).split('/');
 	return !path.isEmpty() && !QDir::isAbsolutePath(path) && !parts.contains("..") && !parts.contains(".")
-	       && !parts.contains(QString()) && !path.contains(QChar::Null) && !path.contains('\n') && !path.contains('\r');
+	        && !parts.contains(QString()) && !path.contains(QChar::Null) && !path.contains('\n') && !path.contains('\r');
 }
 
 struct Mount {
@@ -62,4 +62,4 @@ inline QString resolve(const QString& root, const QString& relative)
 	const auto candidate = QDir(root).filePath(relative);
 	return QDir(candidate).exists() ? candidate : QString();
 }
-}
+}// namespace ServerFolder

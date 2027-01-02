@@ -33,9 +33,9 @@
 #include "support/utils.h"
 #include "widgets/icons.h"
 #include "widgets/menubutton.h"
+#include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
-#include <QDesktopServices>
 #include <QUrl>
 
 MpdBrowsePage::MpdBrowsePage(QWidget* p)

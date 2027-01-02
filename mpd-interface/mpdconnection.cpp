@@ -25,9 +25,9 @@
  */
 
 #include "mpdconnection.h"
-#include "serverfolder.h"
 #include "models/streamsmodel.h"
 #include "mpdparseutils.h"
+#include "serverfolder.h"
 #ifdef ENABLE_SIMPLE_MPD_SUPPORT
 #include "mpduser.h"
 #endif
