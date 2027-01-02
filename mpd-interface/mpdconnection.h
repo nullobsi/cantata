@@ -36,7 +36,9 @@
 #include "song.h"
 #include "stream.h"
 #include "support/utils.h"
+#include <QHash>
 #include <QHostAddress>
+#include <QImage>
 #include <QLocalSocket>
 #include <QNetworkProxy>
 #include <QQueue>
@@ -369,6 +371,8 @@ public Q_SLOTS:
 	void getUrlHandlers();
 	void getTagTypes();
 	void getCover(const Song& song);
+	void setFolderArtworkEnabled(bool enabled) { trackFolderArtwork = enabled; }
+	void getFolderThumbnail(const QString& path, quint64 generation);
 
 	// Database
 	void loadLibrary();
@@ -438,6 +442,7 @@ Q_SIGNALS:
 	void updatedLibrary();
 	void updatingFileList();
 	void updatedFileList();
+	void folderScanFinished(const QString& path, bool rescan);
 	void error(const QString& err, bool showActions = false);
 	void info(const QString& msg);
 	void dirChanged();
@@ -468,6 +473,10 @@ Q_SIGNALS:
 
 	void ifaceIp(const QString& addr);
 
+	void thumbnailCacheCleared();
+	void thumbnailLimitsChanged();
+	void folderArtworkChanged(const QString& path, bool recursive);
+	void folderThumbnail(const QString& path, quint64 generation, const QImage& image);
 	void albumArt(const Song& song, const QByteArray& data);
 
 private Q_SLOTS:
@@ -475,6 +484,14 @@ private Q_SLOTS:
 	void onSocketStateChanged(QAbstractSocket::SocketState socketState);
 
 private:
+	struct ThumbnailJob;
+	quint64 thumbnailRevision = 0;
+	bool trackFolderArtwork = false;
+	QTimer* trimTimer = nullptr;
+	QHash<QString, QByteArray> folderListings;
+	void finishThumbnail(const ThumbnailJob& job, const QImage& image);
+	void advanceThumbnail(ThumbnailJob job);
+	QByteArray coverBytes(const Song& song, const QString& path, bool emitErrors, bool* fromTags = nullptr, bool* cacheable = nullptr);
 	enum ConnectionReturn {
 		Success,
 		Failed,
@@ -518,7 +535,7 @@ private:
 	QSet<QString> tagTypes;
 	bool canUseStickers;
 	MPDConnectionDetails details;
-	time_t dbUpdate;
+	time_t dbUpdate = 0;
 	// Use 2 sockets, 1 for commands and 1 to receive MPD idle events.
 	// Cant use 1, as we could write a command just as an idle event is ready to read
 	MpdSocket sock;

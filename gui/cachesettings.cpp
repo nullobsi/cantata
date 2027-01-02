@@ -30,6 +30,7 @@
 #include "context/wikipediasettings.h"
 #include "covers.h"
 #include "models/streamsmodel.h"
+#include "mpd-interface/mpdconnection.h"
 #include "online/podcastsearchdialog.h"
 #include "settings.h"
 #include "support/messagebox.h"
@@ -40,6 +41,7 @@
 #ifdef ENABLE_SCROBBLING
 #include "scrobbling/scrobbler.h"
 #endif
+#include "support/configuration.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QGridLayout>
@@ -47,6 +49,7 @@
 #include <QLabel>
 #include <QList>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QStyle>
 
 static const int constMaxRecurseLevel = 4;
@@ -121,6 +124,7 @@ void CacheItemCounter::getCount()
 void CacheItemCounter::deleteAll()
 {
 	::deleteAll(dir, types);
+	emit cleared();
 	getCount();
 }
 
@@ -129,6 +133,7 @@ CacheItem::CacheItem(const QString& title, const QString& d, const QStringList& 
 {
 	connect(this, SIGNAL(getCount()), counter, SLOT(getCount()), Qt::QueuedConnection);
 	connect(this, SIGNAL(deleteAll()), counter, SLOT(deleteAll()), Qt::QueuedConnection);
+	connect(counter, &CacheItemCounter::cleared, this, &CacheItem::cleared);
 	connect(counter, SIGNAL(count(int, quint64)), this, SLOT(update(int, quint64)), Qt::QueuedConnection);
 	connect(this, SIGNAL(updated()), p, SIGNAL(itemSelectionChanged()));
 }
@@ -225,7 +230,7 @@ SpaceLabel::SpaceLabel(QWidget* p)
 	update(tr("Calculating..."));
 }
 
-void SpaceLabel::update(int space)
+void SpaceLabel::update(quint64 space)
 {
 	update(Utils::formatByteSize(space));
 }
@@ -264,6 +269,9 @@ CacheSettings::CacheSettings(QWidget* parent)
 	                                                                                                      << "*.png",
 	              tree,
 	              CacheItem::Type_ScaledCovers);
+	auto* thumbnails = new CacheItem(tr("Folder Thumbnails"), Utils::cacheDir("folder-thumbnails", true),
+	                                 QStringList() << "*.thumb" << "*.rev" << "*.children", tree);
+	connect(thumbnails, &CacheItem::cleared, MPDConnection::self(), &MPDConnection::thumbnailCacheCleared);
 	new CacheItem(tr("Backdrops"), Utils::cacheDir(ContextWidget::constCacheDir, false), QStringList() << "*.jpg"
 	                                                                                                   << "*.png",
 	              tree);
@@ -290,12 +298,38 @@ CacheSettings::CacheSettings(QWidget* parent)
 	layout->addWidget(button, row++, 1, 1, 1);
 	button->setEnabled(false);
 
+	Configuration config("FolderThumbnails");
+	auto addLimit = [&](const QString& labelText, const QString& key, int maximum, const QString& suffix) {
+		auto* spin = new QSpinBox(this);
+		spin->setRange(0, maximum);
+		spin->setSpecialValueText(tr("Off"));
+		spin->setSuffix(suffix);
+		spin->setValue(config.get(key, 0, 0, maximum));
+		auto* caption = new QLabel(labelText, this);
+		caption->setBuddy(spin);
+		layout->addWidget(caption, row, 0);
+		layout->addWidget(spin, row++, 1);
+		return spin;
+	};
+	days = addLimit(tr("Remove folder thumbnails unused for"), "unusedDays", 3650, tr(" days"));
+	sizeLimit = addLimit(tr("Maximum folder thumbnail cache size"), "maxMiB", 1048576, tr(" MiB"));
+	sizeLimit->setToolTip(tr("Remove least recently used thumbnails first, across all connections."));
+
 	connect(tree, SIGNAL(itemSelectionChanged()), this, SLOT(controlButton()));
 	connect(button, SIGNAL(clicked()), this, SLOT(deleteAll()));
 }
 
 CacheSettings::~CacheSettings()
 {
+}
+
+void CacheSettings::save()
+{
+	Configuration config("FolderThumbnails");
+	config.set("unusedDays", days->value());
+	config.set("maxMiB", sizeLimit->value());
+	config.sync();
+	emit MPDConnection::self() -> thumbnailLimitsChanged();
 }
 
 void CacheSettings::controlButton()

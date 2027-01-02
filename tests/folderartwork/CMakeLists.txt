@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(FolderArtworkTests LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Gui Test)
+enable_testing()
+set(CMAKE_AUTOMOC ON)
+add_executable(folderartwork_test folderartwork_test.cpp)
+target_link_libraries(folderartwork_test PRIVATE Qt6::Gui Qt6::Test)
+add_test(NAME folderartwork COMMAND folderartwork_test)

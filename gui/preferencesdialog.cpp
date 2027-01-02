@@ -148,6 +148,7 @@ void PreferencesDialog::writeSettings()
 #endif
 	custom->save();
 	apiKeys->save();
+	cache->save();
 	Settings::self()->save();
 	emit settingsSaved();
 }

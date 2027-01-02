@@ -28,6 +28,10 @@
 #include "mpd-interface/song.h"
 #include "support/icon.h"
 #include "support/utils.h"
+#include <QCache>
+#include <QImage>
+#include <QStringList>
+
 #include <QMap>
 
 struct MPDStatsValues;
@@ -117,6 +121,10 @@ public:
 	void load();
 	bool isEnabled() const { return enabled; }
 	void setEnabled(bool e);
+	void setThumbnails(bool show);
+	void setThumbnailSize(int size);
+	int thumbnailSize() const { return coverSize; }
+	bool thumbnailsEnabled() const { return thumbnails; }
 	Qt::ItemFlags flags(const QModelIndex& index) const override;
 	QModelIndex index(int row, int column, const QModelIndex& parent) const override;
 	QModelIndex parent(const QModelIndex& child) const override;
@@ -130,6 +138,8 @@ public:
 	QList<Song> songs(const QModelIndexList& indexes, bool allowPlaylists) const;
 
 Q_SIGNALS:
+	void artworkEnabled(bool enabled);
+	void requestThumbnail(const QString& path, quint64 generation) const;
 	void listFolder(const QString& path);
 
 private Q_SLOTS:
@@ -141,6 +151,18 @@ private:
 	Item* toItem(const QModelIndex& index) const { return index.isValid() ? static_cast<Item*>(index.internalPointer()) : root; }
 
 private:
+	void refreshThumbnails(const QString& path, bool recursive);
+	void nextThumbnail() const;
+	int coverSize = 48;
+	bool thumbnails = false;
+	quint64 generation = 0;
+	struct Thumbnail {
+		QIcon icon;
+		qint64 expires;
+	};
+	mutable QCache<QString, Thumbnail> images{512};
+	mutable QStringList pending;
+	mutable QString active;
 	QIcon icn;
 	FolderItem* root;
 	QMap<QString, FolderItem*> folderIndex;
