@@ -134,9 +134,9 @@ public:
 	QList<Song> songs(const QModelIndexList& indexes, bool allowPlaylists) const;
 
 Q_SIGNALS:
+	void listFolder(const QString& path);
 	void branchChanging();
 	void branchChanged();
-	void listFolder(const QString& path);
 
 private Q_SLOTS:
 	void connectionChanged();

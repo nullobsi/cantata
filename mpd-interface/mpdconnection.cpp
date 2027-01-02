@@ -496,8 +496,8 @@ void MPDConnection::disconnectFromMPD()
 	currentSongId = 0;
 	songPos = 0;
 	serverInfo.reset();
-	scanningFolders.clear();
 	isUpdatingDb = false;
+	scanningFolders.clear();
 	emit socketAddress(QString());
 }
 
@@ -1933,11 +1933,12 @@ void MPDConnection::listFolder(const QString& folder)
 	QList<Song> songs;
 	if (response.ok) {
 		MPDParseUtils::parseDirItems(response.data, QString(), ver, songs, folder, subFolders, MPDParseUtils::Loc_Browse);
-		emit folderContents(folder, subFolders, songs);
 	}
 	else {
 		emit folderListingFailed(folder);
+		return;
 	}
+	emit folderContents(folder, subFolders, songs);
 }
 
 /*

@@ -59,16 +59,16 @@ QStringList BrowseModel::FolderItem::allEntries(bool allowPlaylists) const
 BrowseModel::BrowseModel(QObject* p)
 	: ActionModel(p), root(new FolderItem("/", nullptr)), enabled(false), dbVersion(0)
 {
-	auto* mpd = MPDConnection::self();
-	connect(mpd, &MPDConnection::folderScanFinished, this, &BrowseModel::refreshBranch);
-	connect(mpd, &MPDConnection::folderListingFailed, this, [this](const QString& path) {
+	icn = Icon::fa(fa::fa_solid, fa::fa_server);
+	auto* connection = MPDConnection::self();
+	connect(connection, &MPDConnection::folderScanFinished, this, &BrowseModel::refreshBranch);
+	connect(connection, &MPDConnection::folderListingFailed, this, [this](const QString& path) {
 		refreshing.remove(path);
 		if (auto* folder = folderIndex.value(path); folder && folder->isFetching()) {
 			folder->setState(FolderItem::State_Initial);
 		}
 	});
-	icn = Icon::fa(fa::fa_solid, fa::fa_server);
-	connect(this, SIGNAL(listFolder(QString)), MPDConnection::self(), SLOT(listFolder(QString)));
+	connect(this, SIGNAL(listFolder(QString)), connection, SLOT(listFolder(QString)));
 	folderIndex.insert(root->getPath(), root);
 }
 
@@ -197,8 +197,8 @@ QString BrowseModel::descr() const
 void BrowseModel::clear()
 {
 	beginResetModel();
-	refreshing.clear();
 	root->clear();
+	refreshing.clear();
 	folderIndex.clear();
 	folderIndex.insert(root->getPath(), root);
 	endResetModel();

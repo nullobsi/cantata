@@ -32,15 +32,16 @@
 #include "support/utils.h"
 #include "widgets/icons.h"
 #include "widgets/menubutton.h"
+#include <QDesktopServices>
+#include <QUrl>
+
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QContextMenuEvent>
-#include <QDesktopServices>
 #include <QMenu>
 #include <QPainter>
 #include <QScrollBar>
 #include <QToolTip>
-#include <QUrl>
 
 namespace {
 class FolderMenu : public QMenu {
