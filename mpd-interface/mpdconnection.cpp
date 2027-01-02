@@ -27,6 +27,7 @@
 #include "mpdconnection.h"
 #include "models/streamsmodel.h"
 #include "mpdparseutils.h"
+#include "serverfolder.h"
 #ifdef ENABLE_SIMPLE_MPD_SUPPORT
 #include "mpduser.h"
 #endif
@@ -1928,6 +1929,19 @@ void MPDConnection::loadLibrary()
 	recursivelyListDir("/", songs);
 	emit updatedLibrary();
 	isListingMusic = false;
+}
+
+void MPDConnection::requestFolderStorage(const QString& path)
+{
+	QByteArray listing;
+	if (!isMopidy()) {
+		const auto response = sendCommand("listmounts", false);
+		if (response.ok) {
+			listing = response.data;
+		}
+	}
+	const auto mount = ServerFolder::findMount(listing, path);
+	emit folderStorage(details.name, path, mount.root, mount.suffix);
 }
 
 void MPDConnection::listFolder(const QString& folder)

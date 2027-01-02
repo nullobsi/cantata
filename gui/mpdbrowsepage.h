@@ -55,10 +55,12 @@ public:
 Q_SIGNALS:
 	void addToDevice(const QString& from, const QString& to, const QList<Song>& songs);
 	void deleteSongs(const QString& from, const QList<Song>& songs);
+	void requestFolderStorage(const QString& path);
 
 public Q_SLOTS:
 	void itemDoubleClicked(const QModelIndex&);
 	void openFileManager();
+	void openServerFolder(const QString& connection, const QString& path, const QString& storage, const QString& suffix);
 
 private Q_SLOTS:
 	void updateToPlayQueue(const QModelIndex& idx, bool replace);

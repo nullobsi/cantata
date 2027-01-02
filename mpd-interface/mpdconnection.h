@@ -373,6 +373,7 @@ public Q_SLOTS:
 	// Database
 	void loadLibrary();
 	void listFolder(const QString& folder);
+	void requestFolderStorage(const QString& path);
 
 	// Admin
 	void updateMaybe();
@@ -424,6 +425,7 @@ Q_SIGNALS:
 	void outputsUpdated(const QList<Output>& outputs);
 	void librarySongs(QList<Song>* songs);
 	void folderContents(const QString& folder, const QStringList& subFolders, const QList<Song>& songs);
+	void folderStorage(const QString& connection, const QString& path, const QString& storage, const QString& suffix);
 	void playlistsRetrieved(const QList<Playlist>& data);
 	void playlistInfoRetrieved(const QString& name, const QList<Song>& songs);
 	void playlistRenamed(const QString& from, const QString& to);
