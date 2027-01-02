@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "gui/mpdbrowsepage.h"
 #include "mpd-interface/mpdconnection.h"
-#include <QContextMenuEvent>
-#include <QTimer>
 #include "mpd-interface/mpdstats.h"
 #include "widgets/icons.h"
 #include "widgets/itemview.h"
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QMenu>
 #include <QScrollBar>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QTreeView>
 #include <QtTest>
 
@@ -55,7 +55,7 @@ private Q_SLOTS:
 		stats.folderScan = false;
 		emit mpd->statsUpdated(stats);
 		listings.clear();
-		emit mpd->folderScanFinished("Artist");
+		emit mpd->folderScanFinished("Artist", false);
 		QCOMPARE(listings.count(), 2);
 		QCOMPARE(listings.at(0).first().toString(), QString("Artist"));
 		QCOMPARE(listings.at(1).first().toString(), QString("Artist/Album"));
@@ -68,7 +68,7 @@ private Q_SLOTS:
 		QVERIFY(tree->selectionModel()->isSelected(album));
 		QCOMPARE(tree->verticalScrollBar()->value(), scroll);
 
-		emit mpd->folderScanFinished("Artist");
+		emit mpd->folderScanFinished("Artist", false);
 		emit mpd->folderContents("Artist", {"Artist/Album", "Artist/AAA"}, {});
 		emit mpd->folderListingFailed("Artist/Album");
 		QCOMPARE(album.row(), 0);
@@ -76,6 +76,13 @@ private Q_SLOTS:
 		QVERIFY(tree->isExpanded(album) && tree->selectionModel()->isSelected(album));
 		QVERIFY(other.isValid());
 		QCOMPARE(model->rowCount(other), 1);
+		// A selected folder may never have been expanded.
+		listings.clear();
+		emit mpd->folderScanFinished("Artist/AAA", true);
+		QCOMPARE(listings.count(), 1);
+		QCOMPARE(listings.first().first().toString(), QString("Artist/AAA"));
+		emit mpd->folderListingFailed("Artist/AAA");
+		QVERIFY(model->canFetchMore(model->index(1, 0, artist)));
 		QCOMPARE(resets.count(), 0);
 	}
 

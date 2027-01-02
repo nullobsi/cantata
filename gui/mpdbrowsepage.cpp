@@ -35,11 +35,11 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QDesktopServices>
+#include <QMenu>
 #include <QPainter>
 #include <QScrollBar>
 #include <QToolTip>
-#include <QMenu>
-#include <QDesktopServices>
 #include <QUrl>
 
 namespace {
@@ -121,7 +121,7 @@ private:
 	bool force = false;
 	bool requestedRescan = false;
 };
-}
+}// namespace
 
 MpdBrowsePage::MpdBrowsePage(QWidget* p)
 	: SinglePageWidget(p), model(this)

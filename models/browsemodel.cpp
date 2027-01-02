@@ -77,14 +77,17 @@ void BrowseModel::refreshBranch(const QString& path)
 	if (!enabled || path.isEmpty()) {
 		return;
 	}
-	// Unopened folders will fetch current contents on first expansion.
+	// Always refresh the selected folder. Only revisit loaded descendants.
 	const auto paths = folderIndex.keys();
 	for (const auto& key : paths) {
 		if (key != path && !key.startsWith(path + '/')) {
 			continue;
 		}
 		auto* folder = folderIndex.value(key);
-		if (folder && !folder->canFetchMore() && !refreshing.contains(key)) {
+		if (folder && (key == path || !folder->canFetchMore()) && !refreshing.contains(key)) {
+			if (folder->canFetchMore()) {
+				folder->setState(FolderItem::State_Fetching);
+			}
 			refreshing.insert(key);
 			emit listFolder(key);
 		}

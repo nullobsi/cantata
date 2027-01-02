@@ -431,7 +431,6 @@ Q_SIGNALS:
 	void movedInPlaylist(const QString& name, const QList<quint32>& items, quint32 pos);
 	void updatingDatabase();
 	void updatedDatabase();
-	void folderScanFinished(const QString& path);
 	void folderListingFailed(const QString& path);
 	void playlistLoaded(const QString& playlist);
 	void added(const QStringList& files);
@@ -440,6 +439,7 @@ Q_SIGNALS:
 	void updatedLibrary();
 	void updatingFileList();
 	void updatedFileList();
+	void folderScanFinished(const QString& path, bool rescan);
 	void error(const QString& err, bool showActions = false);
 	void info(const QString& msg);
 	void dirChanged();
@@ -551,7 +551,7 @@ private:
 	friend class MPDServerInfo;
 	MPDServerInfo serverInfo;
 	bool isUpdatingDb;
-	QStringList scanningFolders;
+	QMap<QString, bool> scanningFolders;
 
 	QPropertyAnimation* volumeFade;
 	int fadeDuration;

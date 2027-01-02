@@ -1544,8 +1544,8 @@ void MPDConnection::getStatus()
 			emit updatedDatabase();
 			const auto finished = scanningFolders;
 			scanningFolders.clear();
-			for (const auto& path : finished) {
-				emit folderScanFinished(path);
+			for (auto it = finished.cbegin(); it != finished.cend(); ++it) {
+				emit folderScanFinished(it.key(), it.value());
 			}
 		}
 		emitStatusUpdated(sv);
@@ -1888,9 +1888,8 @@ void MPDConnection::scanFolder(const QString& path, bool rescan)
 	if (!sendCommand(command + encodeName(path)).ok) {
 		return;
 	}
-	if (!scanningFolders.contains(path)) {
-		scanningFolders.append(path);
-	}
+	// A later update must not downgrade an already queued rescan.
+	scanningFolders.insert(path, rescan || scanningFolders.value(path));
 	// A small scan can finish before the first idle notification arrives.
 	if (!isUpdatingDb) {
 		isUpdatingDb = true;
