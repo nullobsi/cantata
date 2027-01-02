@@ -497,6 +497,7 @@ void MPDConnection::disconnectFromMPD()
 	songPos = 0;
 	serverInfo.reset();
 	isUpdatingDb = false;
+	scanningFolders.clear();
 	emit socketAddress(QString());
 }
 
@@ -608,6 +609,7 @@ void MPDConnection::setDetails(const MPDConnectionDetails& d)
 #endif
 		if (isUpdatingDb) {
 			isUpdatingDb = false;
+			scanningFolders.clear();
 			emit updatedDatabase();// Stop any spinners...
 		}
 		ConnectionReturn status = connectToMPD();
@@ -1538,6 +1540,7 @@ void MPDConnection::getStats()
 			// Set version to 1 so that SQL cache is updated - it uses 0 as intial value
 			dbUpdate = stats.dbUpdate = 1;
 		}
+		stats.folderScan = !scanningFolders.isEmpty();
 		emit statsUpdated(stats);
 	}
 }
@@ -1570,8 +1573,17 @@ void MPDConnection::getStatus()
 			emit updatingDatabase();
 		}
 		else if (isUpdatingDb && -1 == sv.updatingDb) {
+			if (!scanningFolders.isEmpty()) {
+				// Record the final database version before the next idle event.
+				getStats();
+			}
 			isUpdatingDb = false;
 			emit updatedDatabase();
+			const auto finished = scanningFolders;
+			scanningFolders.clear();
+			for (auto it = finished.cbegin(); it != finished.cend(); ++it) {
+				emit folderScanFinished(it.key(), it.value());
+			}
 		}
 		emitStatusUpdated(sv);
 
@@ -1904,6 +1916,25 @@ void MPDConnection::updateMaybe()
 	}
 }
 
+void MPDConnection::scanFolder(const QString& path, bool rescan)
+{
+	if (isMopidy() || path.isEmpty() || path.startsWith('/') || path.split('/').contains("..") || path.split('/').contains(".") || path.contains('\n') || path.contains('\r')) {
+		return;
+	}
+	const QByteArray command = rescan ? "rescan " : "update ";
+	if (!sendCommand(command + encodeName(path)).ok) {
+		return;
+	}
+	// A later update must not downgrade an already queued rescan.
+	scanningFolders.insert(path, rescan || scanningFolders.value(path));
+	// A small scan can finish before the first idle notification arrives.
+	if (!isUpdatingDb) {
+		isUpdatingDb = true;
+		emit updatingDatabase();
+	}
+	getStatus();
+}
+
 void MPDConnection::update()
 {
 	if (isMopidy()) {
@@ -1939,6 +1970,10 @@ void MPDConnection::listFolder(const QString& folder)
 	QList<Song> songs;
 	if (response.ok) {
 		MPDParseUtils::parseDirItems(response.data, QString(), ver, songs, folder, subFolders, MPDParseUtils::Loc_Browse);
+	}
+	else {
+		emit folderListingFailed(folder);
+		return;
 	}
 	emit folderContents(folder, subFolders, songs);
 }
