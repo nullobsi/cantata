@@ -22,14 +22,87 @@ private Q_SLOTS:
 		QImage image;
 		{
 			FolderThumbnailCache cache(root, "server");
+			cache.save("A", solid(Qt::red));
 			cache.save("A/Album", solid(Qt::green));
+			cache.save("A/Album/Disc", solid(Qt::blue));
+			cache.save("A/Album2", solid(Qt::yellow));
 		}
 		FolderThumbnailCache cache(root, "server");
 		QVERIFY(cache.load("A/Album", image));
 		QCOMPARE(image.size(), QSize(128, 128));
 		QVERIFY(image.pixelColor(0, 0).green() > 245);
 		QVERIFY(!FolderThumbnailCache(root, "other").load("A/Album", image));
-		QVERIFY(!FolderThumbnailCache(root, "server", 42).load("A/Album", image));
+		cache.invalidatePreview("A/Album");
+		QVERIFY(!cache.load("A", image));
+		QVERIFY(!cache.load("A/Album", image));
+		QVERIFY(cache.load("A/Album/Disc", image));
+		QVERIFY(cache.load("A/Album2", image));
+		cache.invalidate("A/Album");
+		QVERIFY(!cache.load("A", image));
+		QVERIFY(!cache.load("A/Album", image));
+		QVERIFY(!cache.load("A/Album/Disc", image));
+		QVERIFY(cache.load("A/Album2", image));
+		cache.save("A/Album/Disc", solid(Qt::blue));
+		QVERIFY(cache.load("A/Album/Disc", image));
+	}
+
+	void removedFolders()
+	{
+		QTemporaryDir tmp;
+		QVERIFY(tmp.isValid());
+		FolderThumbnailCache cache(tmp.path(), "server");
+		cache.reconcile("A", {"A/B", "A/BB"});
+		cache.reconcile("A/B", {"A/B/Disc"});
+		cache.save("A/B", solid(Qt::red));
+		cache.save("A/B/Disc", solid(Qt::blue));
+		cache.save("A/BB", solid(Qt::green));
+		FolderThumbnailCache other(tmp.path(), "other");
+		other.save("A/B", solid(Qt::yellow));
+		FolderThumbnailCache reopened(tmp.path(), "server");
+		QImage image;
+		reopened.reconcile("A", {"wrong/path"});
+		QVERIFY(cache.load("A/B", image));
+		reopened.reconcile("A", {"A/New", "A/BB"});
+		QVERIFY(!cache.load("A/B", image));
+		QVERIFY(!cache.load("A/B/Disc", image));
+		QVERIFY(cache.load("A/BB", image));
+		QVERIFY(other.load("A/B", image));
+		reopened.reconcile("A", {});
+		QVERIFY(!cache.load("A/BB", image));
+	}
+
+	void limits()
+	{
+		QTemporaryDir tmp;
+		QVERIFY(tmp.isValid());
+		FolderThumbnailCache old(tmp.path(), "server");
+		FolderThumbnailCache recent(tmp.path(), "other");
+		old.save("Old", solid(Qt::red));
+		QDirIterator it(tmp.path(), {"*.thumb"}, QDir::Files, QDirIterator::Subdirectories);
+		QVERIFY(it.hasNext());
+		QFile file(it.next());
+		auto age = [&]() {
+			QVERIFY(file.open(QIODevice::ReadWrite));
+			QVERIFY(file.setFileTime(QDateTime::currentDateTime().addDays(-10), QFileDevice::FileModificationTime));
+			file.close();
+		};
+		age();
+		recent.save("New", solid(Qt::red));
+		FolderThumbnailCache::trim(tmp.path(), 0, 0);
+		QVERIFY(file.exists());
+		QImage image;
+		QVERIFY(old.load("Old", image));
+		FolderThumbnailCache::trim(tmp.path(), 5, 0);
+		QVERIFY(file.exists());
+		age();
+		FolderThumbnailCache::trim(tmp.path(), 0, file.size());
+		QVERIFY(!file.exists());
+		QVERIFY(recent.load("New", image));
+		old.save("Old", solid(Qt::red));
+		age();
+		FolderThumbnailCache::trim(tmp.path(), 5, 0);
+		QVERIFY(!file.exists());
+		QVERIFY(recent.load("New", image));
 	}
 
 	void negativeCacheAndCorruption()

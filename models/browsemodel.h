@@ -137,6 +137,7 @@ public:
 	QList<Song> songs(const QModelIndexList& indexes, bool allowPlaylists) const;
 
 Q_SIGNALS:
+	void artworkEnabled(bool enabled);
 	void requestThumbnail(const QString& path, quint64 generation) const;
 	void listFolder(const QString& path);
 
@@ -149,6 +150,7 @@ private:
 	Item* toItem(const QModelIndex& index) const { return index.isValid() ? static_cast<Item*>(index.internalPointer()) : root; }
 
 private:
+	void refreshThumbnails(const QString& path, bool recursive);
 	void nextThumbnail() const;
 	int coverSize = 48;
 	bool thumbnails = false;

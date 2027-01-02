@@ -36,6 +36,7 @@
 #include "song.h"
 #include "stream.h"
 #include "support/utils.h"
+#include <QHash>
 #include <QHostAddress>
 #include <QImage>
 #include <QLocalSocket>
@@ -369,6 +370,7 @@ public Q_SLOTS:
 	void getUrlHandlers();
 	void getTagTypes();
 	void getCover(const Song& song);
+	void setFolderArtworkEnabled(bool enabled) { trackFolderArtwork = enabled; }
 	void getFolderThumbnail(const QString& path, quint64 generation);
 
 	// Database
@@ -439,6 +441,7 @@ Q_SIGNALS:
 	void updatedLibrary();
 	void updatingFileList();
 	void updatedFileList();
+	void folderScanFinished(const QString& path, bool rescan);
 	void error(const QString& err, bool showActions = false);
 	void info(const QString& msg);
 	void dirChanged();
@@ -470,6 +473,8 @@ Q_SIGNALS:
 	void ifaceIp(const QString& addr);
 
 	void thumbnailCacheCleared();
+	void thumbnailLimitsChanged();
+	void folderArtworkChanged(const QString& path, bool recursive);
 	void folderThumbnail(const QString& path, quint64 generation, const QImage& image);
 	void albumArt(const Song& song, const QByteArray& data);
 
@@ -480,6 +485,9 @@ private Q_SLOTS:
 private:
 	struct ThumbnailJob;
 	quint64 thumbnailRevision = 0;
+	bool trackFolderArtwork = false;
+	QTimer* trimTimer = nullptr;
+	QHash<QString, QByteArray> folderListings;
 	void finishThumbnail(const ThumbnailJob& job, const QImage& image);
 	void advanceThumbnail(ThumbnailJob job);
 	QByteArray coverBytes(const Song& song, const QString& path, bool emitErrors, bool* fromTags = nullptr, bool* cacheable = nullptr);

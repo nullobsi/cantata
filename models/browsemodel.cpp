@@ -29,8 +29,8 @@
 #include "roles.h"
 #include "support/utils.h"
 #include "widgets/icons.h"
-#include <QMimeData>
 #include <QDateTime>
+#include <QMimeData>
 
 void BrowseModel::FolderItem::add(Item* i)
 {
@@ -67,14 +67,15 @@ BrowseModel::BrowseModel(QObject* p)
 		active.clear();
 		images.clear();
 	});
+	connect(mpd, &MPDConnection::folderArtworkChanged, this, &BrowseModel::refreshThumbnails);
+	connect(this, &BrowseModel::artworkEnabled, mpd, &MPDConnection::setFolderArtworkEnabled, Qt::QueuedConnection);
 	connect(this, &BrowseModel::requestThumbnail, mpd, &MPDConnection::getFolderThumbnail, Qt::QueuedConnection);
 	connect(mpd, &MPDConnection::folderThumbnail, this, [this](const QString& path, quint64 token, const QImage& image) {
 		if (token != generation || active != path) {
 			return;
 		}
 		active.clear();
-		images.insert(path, image.isNull() ? new Thumbnail{{}, QDateTime::currentSecsSinceEpoch() + 60}
-		                                   : new Thumbnail{QIcon(QPixmap::fromImage(image)), 0});
+		images.insert(path, image.isNull() ? new Thumbnail{{}, QDateTime::currentSecsSinceEpoch() + 60} : new Thumbnail{QIcon(QPixmap::fromImage(image)), 0});
 		if (auto* folder = folderIndex.value(path)) {
 			const auto idx = createIndex(folder->getRow(), 0, folder);
 			emit dataChanged(idx, idx, {Cantata::Role_FolderCover});
@@ -101,6 +102,31 @@ QString BrowseModel::descr() const
 	return tr("MPD virtual file-system");
 }
 
+void BrowseModel::refreshThumbnails(const QString& path, bool recursive)
+{
+	// Artwork-only changes may leave db_update unchanged. Parent collages
+	// can also contain covers from the scanned subtree.
+	auto affected = [&path, recursive](const QString& key) {
+		return key == path || (recursive && key.startsWith(path + '/')) || path.startsWith(key + '/');
+	};
+	auto keys = images.keys();
+	if (!active.isEmpty() && affected(active)) {
+		++generation;
+		keys.append(active);
+		active.clear();
+	}
+	for (const auto& key : keys) {
+		if (affected(key)) {
+			images.remove(key);
+			if (auto* folder = folderIndex.value(key)) {
+				const auto idx = createIndex(folder->getRow(), 0, folder);
+				emit dataChanged(idx, idx, {Cantata::Role_FolderCover});
+			}
+		}
+	}
+	nextThumbnail();
+}
+
 void BrowseModel::nextThumbnail() const
 {
 	if (active.isEmpty() && !pending.isEmpty()) {
@@ -123,6 +149,7 @@ void BrowseModel::setThumbnails(bool show)
 	if (show != thumbnails) {
 		emit layoutAboutToBeChanged();
 		thumbnails = show;
+		emit artworkEnabled(show);
 		pending.clear();
 		emit layoutChanged();
 	}

@@ -31,6 +31,7 @@
 #include <QWidget>
 
 class QPushButton;
+class QSpinBox;
 class Thread;
 
 class SpaceLabel : public SqueezedTextLabel {
@@ -39,7 +40,7 @@ class SpaceLabel : public SqueezedTextLabel {
 public:
 	SpaceLabel(QWidget* p);
 
-	void update(int space);
+	void update(quint64 space);
 	void update(const QString& text);
 };
 
@@ -82,7 +83,7 @@ public:
 	void clean();
 	bool isEmpty() const { return empty; }
 	QString name() const { return text(0); }
-	int spaceUsed() const { return usedSpace; }
+	quint64 spaceUsed() const { return usedSpace; }
 
 Q_SIGNALS:
 	void getCount();
@@ -122,6 +123,7 @@ class CacheSettings : public QWidget {
 public:
 	CacheSettings(QWidget* parent);
 	~CacheSettings() override;
+	void save();
 
 private Q_SLOTS:
 	void controlButton();
@@ -132,6 +134,8 @@ private:
 	QTreeWidget* tree;
 	SpaceLabel* spaceLabel;
 	QPushButton* button;
+	QSpinBox* days;
+	QSpinBox* sizeLimit;
 };
 
 #endif

@@ -41,12 +41,14 @@
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
+#include <QFutureWatcher>
 #include <QHostInfo>
 #include <QPropertyAnimation>
 #include <QRegularExpression>
 #include <QStringList>
 #include <QTimer>
 #include <QUdpSocket>
+#include <QtConcurrent/QtConcurrentRun>
 #include <complex>
 #if defined Q_OS_LINUX && defined QT_QTDBUS_FOUND
 #include "dbus/powermanagement.h"
@@ -253,9 +255,33 @@ void MPDConnectionDetails::setDirReadable()
 	dirReadable = Utils::isDirReadable(dir);
 }
 
+static FolderThumbnailCache thumbnailCache(const MPDConnectionDetails& details)
+{
+	const auto server = details.hostname + '\n' + QString::number(details.port) + '\n' + details.name + '\n' + details.partition;
+	return FolderThumbnailCache(Utils::cacheDir("folder-thumbnails", true), server);
+}
+
 MPDConnection::MPDConnection()
 	: isInitialConnect(true), thread(nullptr), ver(0), canUseStickers(false), sock(this), idleSocket(this), lastStatusPlayQueueVersion(0), lastUpdatePlayQueueVersion(0), state(State_Blank), isListingMusic(false), reconnectTimer(nullptr), reconnectStart(0), stopAfterCurrent(false), currentSongId(-1), songPos(0), unmuteVol(-1), isUpdatingDb(false), volumeFade(nullptr), fadeDuration(0), restoreVolume(-1)
 {
+	// A normal update only expires previews whose directory listings change.
+	connect(this, &MPDConnection::folderScanFinished, this, [this](const QString& path, bool rescan) {
+		if (!rescan || path.isEmpty() || !trackFolderArtwork) {
+			return;
+		}
+		++thumbnailRevision;
+		thumbnailCache(details).invalidate(path);
+		const auto prefix = path + '/';
+		for (auto it = folderListings.begin(); it != folderListings.end();) {
+			if (it.key() == path || it.key().startsWith(prefix)) {
+				it = folderListings.erase(it);
+			}
+			else {
+				++it;
+			}
+		}
+		emit folderArtworkChanged(path, true);
+	});
 	connect(this, &MPDConnection::thumbnailCacheCleared, this, [this]() { ++thumbnailRevision; });
 	qRegisterMetaType<time_t>("time_t");
 	qRegisterMetaType<Song>("Song");
@@ -301,6 +327,30 @@ void MPDConnection::start()
 {
 	if (!thread) {
 		thread = new Thread(metaObject()->className());
+		trimTimer = new QTimer(this);
+		trimTimer->setSingleShot(true);
+		auto* sweep = new QFutureWatcher<void>(this);
+		auto trim = [this, sweep]() {
+			Configuration config("FolderThumbnails");
+			const int days = config.get("unusedDays", 0, 0, 3650);
+			const qint64 bytes = qint64(config.get("maxMiB", 0, 0, 1048576)) * 1024 * 1024;
+			trimTimer->stop();
+			if (!days && !bytes) {
+				return;
+			}
+			if (sweep->isRunning()) {
+				trimTimer->start(5000);
+				return;
+			}
+			const auto root = Utils::cacheDir("folder-thumbnails", false);
+			sweep->setFuture(QtConcurrent::run([root, days, bytes]() {
+				FolderThumbnailCache::trim(root, days, bytes);
+			}));
+			trimTimer->start(24 * 60 * 60 * 1000);
+		};
+		connect(thread, &QThread::started, this, trim);
+		connect(this, &MPDConnection::thumbnailLimitsChanged, this, trim);
+		connect(trimTimer, &QTimer::timeout, this, trim);
 		connTimer = thread->createTimer(this);
 		connTimer->setSingleShot(false);
 		moveToThread(thread);
@@ -444,6 +494,7 @@ QString MPDConnection::errorString(ConnectionReturn status) const
 
 MPDConnection::ConnectionReturn MPDConnection::connectToMPD()
 {
+	folderListings.clear();
 	connTimer->stop();
 	if (State_Connected == state && (QAbstractSocket::ConnectedState != sock.state() || QAbstractSocket::ConnectedState != idleSocket.state())) {
 		DBUG << "Something has gone wrong with sockets, so disconnect";
@@ -500,6 +551,7 @@ void MPDConnection::disconnectFromMPD()
 	songPos = 0;
 	serverInfo.reset();
 	++thumbnailRevision;
+	folderListings.clear();
 	dbUpdate = 0;
 	isUpdatingDb = false;
 	emit socketAddress(QString());
@@ -1501,9 +1553,6 @@ void MPDConnection::getStats()
 	Response response = sendCommand("stats");
 	if (response.ok) {
 		MPDStatsValues stats = MPDParseUtils::parseStats(response.data);
-		if (dbUpdate != stats.dbUpdate) {
-			++thumbnailRevision;
-		}
 		dbUpdate = stats.dbUpdate;
 		if (isMopidy()) {
 			// Set version to 1 so that SQL cache is updated - it uses 0 as intial value
@@ -1511,12 +1560,6 @@ void MPDConnection::getStats()
 		}
 		emit statsUpdated(stats);
 	}
-}
-
-static FolderThumbnailCache thumbnailCache(const MPDConnectionDetails& details, time_t version)
-{
-	const auto server = details.hostname + '\n' + QString::number(details.port) + '\n' + details.name + '\n' + details.partition;
-	return FolderThumbnailCache(Utils::cacheDir("folder-thumbnails", true), server, version);
 }
 
 void MPDConnection::getStatus()
@@ -1605,7 +1648,7 @@ struct MPDConnection::ThumbnailJob {
 void MPDConnection::getFolderThumbnail(const QString& path, quint64 generation)
 {
 	QImage cached;
-	if (thumbnailCache(details, dbUpdate).load(path, cached)) {
+	if (thumbnailCache(details).load(path, cached)) {
 		emit folderThumbnail(path, generation, cached);
 		return;
 	}
@@ -1620,7 +1663,10 @@ void MPDConnection::getFolderThumbnail(const QString& path, quint64 generation)
 void MPDConnection::finishThumbnail(const ThumbnailJob& job, const QImage& image)
 {
 	if (job.cacheable && job.revision == thumbnailRevision && isConnected()) {
-		thumbnailCache(details, dbUpdate).save(job.path, image);
+		thumbnailCache(details).save(job.path, image);
+		if (trimTimer && trimTimer->remainingTime() > 15000) {
+			trimTimer->start(15000);
+		}
 	}
 	emit folderThumbnail(job.path, job.generation, image);
 }
@@ -2039,6 +2085,22 @@ void MPDConnection::listFolder(const QString& folder)
 	QList<Song> songs;
 	if (response.ok) {
 		MPDParseUtils::parseDirItems(response.data, QString(), ver, songs, folder, subFolders, MPDParseUtils::Loc_Browse);
+		if (trackFolderArtwork) {
+			const auto cache = thumbnailCache(details);
+			cache.reconcile(folder, subFolders);
+			if (!topLevel) {
+				// lsinfo includes file metadata and subdirectory modification dates.
+				// The first listing establishes a baseline without evicting disk hits.
+				const auto fingerprint = QCryptographicHash::hash(response.data, QCryptographicHash::Sha256);
+				auto& previous = folderListings[folder];
+				if (!previous.isEmpty() && previous != fingerprint) {
+					++thumbnailRevision;
+					cache.invalidatePreview(folder);
+					emit folderArtworkChanged(folder, false);
+				}
+				previous = fingerprint;
+			}
+		}
 	}
 	emit folderContents(folder, subFolders, songs);
 }
