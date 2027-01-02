@@ -67,6 +67,25 @@ BrowseModel::BrowseModel(QObject* p)
 		active.clear();
 		images.clear();
 	});
+	// A folder removed during a partial refresh may later be recreated under
+	// the same path. Do not reuse its old preview or accept a late reply.
+	connect(this, &QAbstractItemModel::rowsRemoved, this, [this]() {
+		for (const auto& path : images.keys()) {
+			if (!folderIndex.contains(path)) {
+				images.remove(path);
+			}
+		}
+		for (int i = pending.size() - 1; i >= 0; --i) {
+			if (!folderIndex.contains(pending.at(i))) {
+				pending.removeAt(i);
+			}
+		}
+		if (!active.isEmpty() && !folderIndex.contains(active)) {
+			++generation;
+			active.clear();
+			nextThumbnail();
+		}
+	});
 	connect(mpd, &MPDConnection::folderArtworkChanged, this, &BrowseModel::refreshThumbnails);
 	connect(this, &BrowseModel::artworkEnabled, mpd, &MPDConnection::setFolderArtworkEnabled, Qt::QueuedConnection);
 	connect(this, &BrowseModel::requestThumbnail, mpd, &MPDConnection::getFolderThumbnail, Qt::QueuedConnection);

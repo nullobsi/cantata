@@ -33,8 +33,9 @@
 #include "widgets/icons.h"
 #include "widgets/menubutton.h"
 #include <QActionGroup>
-#include <QDesktopServices>
 #include <QMenu>
+
+#include <QDesktopServices>
 #include <QUrl>
 
 MpdBrowsePage::MpdBrowsePage(QWidget* p)

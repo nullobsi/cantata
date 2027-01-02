@@ -30,8 +30,9 @@
 #include "support/utils.h"
 #include <QCache>
 #include <QImage>
-#include <QMap>
 #include <QStringList>
+
+#include <QMap>
 
 struct MPDStatsValues;
 
