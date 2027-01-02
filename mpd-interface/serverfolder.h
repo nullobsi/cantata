@@ -7,9 +7,11 @@
 namespace ServerFolder {
 inline bool validPath(const QString& path)
 {
+	if (path.isEmpty() || QDir::isAbsolutePath(path) || path.contains(QChar::Null) || path.contains('\n') || path.contains('\r')) {
+		return false;
+	}
 	const auto parts = QDir::fromNativeSeparators(path).split('/');
-	return !path.isEmpty() && !QDir::isAbsolutePath(path) && !parts.contains("..") && !parts.contains(".")
-	        && !parts.contains(QString()) && !path.contains(QChar::Null) && !path.contains('\n') && !path.contains('\r');
+	return !parts.contains("..") && !parts.contains(".") && !parts.contains(QString());
 }
 
 struct Mount {
